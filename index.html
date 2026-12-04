@@ -12,18 +12,18 @@ body{margin:0}
   --bg:#F3F5F7; --panel:#FFFFFF; --sunk:#E9EDF1; --ink:#15202B; --muted:#5D6B78; --line:#D9E0E6;
   --accent:#0F6E8C;
   --ni:#C2412D; --ni-bg:#FBE9E5; --ap:#2756C5; --ap-bg:#E6EDFB; --su:#14824F; --su-bg:#E2F4EA;
-  --r-pg:#0F8A8A; --r-sl:#5B4BC4; --r-jb:#C77A0A; --r-un:#7B8794;
+  --r-pg:#0F8A8A; --r-sl:#5B4BC4; --r-jb:#C77A0A; --r-un:#7B8794; --r-tt:#D6336C;
   --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   color-scheme:dark; --bg:#0E1419; --panel:#151D24; --sunk:#1C262F; --ink:#E3EAF0; --muted:#93A2AF; --line:#2A3641;
   --accent:#4FB3D3; --ni:#F08470; --ni-bg:#3A1F1A; --ap:#7FA2F5; --ap-bg:#1B2742; --su:#55C98E; --su-bg:#15301F;
-  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7;}}
+  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7; --r-tt:#F06595;}}
 :root[data-theme="dark"]{
   color-scheme:dark; --bg:#0E1419; --panel:#151D24; --sunk:#1C262F; --ink:#E3EAF0; --muted:#93A2AF; --line:#2A3641;
   --accent:#4FB3D3; --ni:#F08470; --ni-bg:#3A1F1A; --ap:#7FA2F5; --ap-bg:#1B2742; --su:#55C98E; --su-bg:#15301F;
-  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7;}
+  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7; --r-tt:#F06595;}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.5;padding-inline:16px;padding-block:24px 56px}
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
@@ -64,7 +64,7 @@ td{font-variant-numeric:tabular-nums}
 .total td{background:var(--sunk);font-weight:700}
 .reg{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--r-un)}
-.dot.PENANG{background:var(--r-pg)} .dot.SELANGOR{background:var(--r-sl)} .dot.JB{background:var(--r-jb)}
+.dot.PENANG{background:var(--r-pg)} .dot.SELANGOR{background:var(--r-sl)} .dot.JB{background:var(--r-jb)} .dot.TIKTOK{background:var(--r-tt)} .dot.GOOGLE{background:#2B8A3E} .dot.WEBSITE{background:#1971C2} .dot.INSTAGRAM{background:#AE3EC9}
 .c-ni{color:var(--ni)} .c-ap{color:var(--ap)} .c-su{color:var(--su)}
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
 .seg button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:6px;font-size:13px}
@@ -164,9 +164,11 @@ details.notes ul{margin:10px 0 4px;padding-left:20px;display:flex;flex-direction
         <span class="seg" id="modeseg" role="group" aria-label="Day or week">
           <button type="button" data-m="day" aria-pressed="true">Day</button>
           <button type="button" data-m="week" aria-pressed="false">Week</button>
+          <button type="button" data-m="range" aria-pressed="false">Range</button>
         </span>
         <button type="button" id="prev" aria-label="Previous day">‹</button>
         <input type="date" id="f-date">
+        <span id="rangebox" class="datebox" hidden><input type="date" id="f-from" aria-label="From date"><span class="hint">to</span><input type="date" id="f-to" aria-label="To date"></span>
         <button type="button" id="next" aria-label="Next day">›</button>
         <button type="button" id="today">Today</button>
       </span>
@@ -229,11 +231,12 @@ details.notes ul{margin:10px 0 4px;padding-left:20px;display:flex;flex-direction
   <details class="notes">
     <summary>How the numbers work</summary>
     <ul>
-      <li><b>Which leads:</b> contacts created in Respond.io on the chosen date (00:00 to 23:59, Malaysia time). Switch to <b>Week</b> to add up Monday to Sunday of the week that contains the chosen date; ‹ › then move one week at a time.</li>
+      <li><b>Which leads:</b> contacts created in Respond.io on the chosen date (00:00 to 23:59, Malaysia time). Switch to <b>Week</b> to add up Monday to Sunday of the week that contains the chosen date; ‹ › then move one week at a time. Switch to <b>Range</b> to pick any start and end date (up to 120 days); ‹ › then move the whole range back or forward.</li>
       <li><b>Lifecycle:</b> each lead's lifecycle stage right now (at the last sync time shown at the top). Each lead is counted once. Appointment = APPT stage.</li>
       <li><b>New Leads / Total Leads:</b> every contact created that day from that region, dataset or ad, whatever its stage. Rates are Not Interested ÷ New Leads, Appointment ÷ New Leads, Show Up ÷ New Leads.</li>
       <li><b>Dataset:</b> the contact field <i>FB Sales Campaign</i>. <b>Ad:</b> the contact field <i>Ads ID</i>. <b>Ads Name:</b> the contact field <i>Ads Name</i>, shown in full. Leads with no Ads Name are counted as <i>Unclassified</i> (this field only started being filled on 13 Oct 2026, so older days are mostly Unclassified). One Ads Name can run in more than one dataset; the Ads Name Analysis adds them up and shows the split when you click it.</li>
-      <li><b>Region:</b> read from the dataset name (the "$" in front is ignored): contains Penang → PENANG, Selangor → SELANGOR, Johor or JB → JB. Anything else, including leads with no FB Sales Campaign, is UNCLASSIFIED. Nothing is guessed.</li>
+      <li><b>Region:</b> read from the dataset name (the "$" in front is ignored): contains Penang → PENANG, Selangor → SELANGOR, Johor or JB → JB. Leads with no FB Sales Campaign but with a <i>TT Campaign</i> (TikTok lead form) are <b>TIKTOK</b>; for them Dataset = TT Campaign, Ad = TT Ads ID and Ads Name = TT Ads Name. Leads with neither are sorted by channel: <b>GOOGLE SEM</b> (contact source or tag Google SEM), <b>WEBSITE</b> (tag Website), <b>INSTAGRAM</b> (contact source IG or tag Instagram). Anything else is UNCLASSIFIED. Nothing is guessed.</li>
+      <li><b>Not counted:</b> contacts assigned to <i>UR Recruiter</i> or <i>HR UR</i>, or tagged <i>Recruitment</i> (job applicants, not customers) are left out of every number.</li>
       <li><b>Low-quality ad:</b> at least 3 new leads and the highest Not Interested rate. <b>Quality ad:</b> at least 3 new leads and the highest (Appointment + Show Up) rate.</li>
       <li>Customer names and phone numbers are not stored here. Click <b>Open #ID</b> to see the lead in Respond.io (needs a Respond.io login).</li>
       <li>Data updates every night at 11:50pm and when Ginghui refreshes. This page reloads the data every 5 minutes.</li>
@@ -244,7 +247,9 @@ details.notes ul{margin:10px 0 4px;padding-left:20px;display:flex;flex-direction
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const REGIONS = ['PENANG','SELANGOR','JB','UNCLASSIFIED'];
+const REGIONS = ['PENANG','SELANGOR','JB','TIKTOK','GOOGLE SEM','WEBSITE','INSTAGRAM','UNCLASSIFIED'];
+const SRC_REGION = {SEM:'GOOGLE SEM', WEB:'WEBSITE', IG:'INSTAGRAM'};
+const SRC_DS = {SEM:'Google SEM', WEB:'Website', IG:'Instagram'};
 const STAGES = [['NI','Not Interested','c-ni'],['APPT','Appointment','c-ap'],['SU','Show Up','c-su']];
 const LC_MAP = {'NOT INTERESTED':'NI','APPT':'APPT','SHOW UP':'SU'};
 const NO_DS = '(No FB Sales Campaign)', NO_AD = '(No Ad ID)';
@@ -266,19 +271,35 @@ const timeMY = t => { const d = new Date((t+MYT)*1000); return d.toISOString().s
 const pct = (a,b) => b ? (a/b*100).toFixed(a/b*100 >= 10 || a===0 ? 0 : 1)+'%' : '–';
 
 let days = {};            // date -> {rows, syncedAt}
-let state = {mode:'day', date: todayMY(), region:'', ds:'', lc:'', ad:'', adn:'', pmode:'rate', adSort:{k:'total',dir:-1}, adnSort:{k:'total',dir:-1}, lvl:'adn', show:100};
+let state = {mode:'day', from:'', to:'', date: todayMY(), region:'', ds:'', lc:'', ad:'', adn:'', pmode:'rate', adSort:{k:'total',dir:-1}, adnSort:{k:'total',dir:-1}, lvl:'adn', show:100};
 const NO_ADN = 'Unclassified';
 const adnOpen = new Set();
 
 const weekStart = d => { const t = new Date(d+'T00:00:00Z'); return addDays(d, -((t.getUTCDay()+6)%7)); };
-const rangeDates = () => state.mode==='week' ? [0,1,2,3,4,5,6].map(i => addDays(weekStart(state.date), i)) : [state.date];
-const rangeLabel = () => { if (state.mode!=='week') return pretty(state.date); const r = rangeDates(); return 'Week '+pretty(r[0])+' – '+pretty(r[6]); };
+const rangeDates = () => {
+  if (state.mode==='week') return [0,1,2,3,4,5,6].map(i => addDays(weekStart(state.date), i));
+  if (state.mode==='range'){ const out=[]; for (let d=state.from; d<=state.to && out.length<120; d=addDays(d,1)) out.push(d); return out; }
+  return [state.date];
+};
+const spanDays = () => rangeDates().length;
+const rangeLabel = () => { if (state.mode==='range') return pretty(state.from)+' – '+pretty(state.to)+' ('+spanDays()+' day'+(spanDays()===1?'':'s')+')'; if (state.mode!=='week') return pretty(state.date); const r = rangeDates(); return 'Week '+pretty(r[0])+' – '+pretty(r[6]); };
 const dateMY = t => new Date((t+MYT)*1000).toISOString().slice(0,10);
 const leadsInRange = () => rangeDates().flatMap(d => leadsOf(d));
+const isRecruit = r => r.s==='REC' || /recruit|^hr\b/i.test((r.c||'').trim());
 function leadsOf(date){
   const d = days[date]; if (!d) return [];
-  return d.rows.map(r => {
-    const ds = (r.d||'').trim() || NO_DS;
+  const TT = d.tt || [];
+  return d.rows.filter(r => !isRecruit(r)).map(r => {
+    const fb = (r.d||'').trim();
+    const tt = (r.x!=null && TT[r.x]) || null;
+    if (!fb && tt){
+      const tc = (tt[0]||'').trim() || '(No TT Campaign)';
+      return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds:'TikTok · '+tc, region:'TIKTOK', ad:(tt[1]||'').trim() || NO_AD, adn:(tt[2]||'').replace(/\s+/g,' ').trim() || NO_ADN};
+    }
+    if (!fb && SRC_REGION[r.s]){
+      return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds:SRC_DS[r.s], region:SRC_REGION[r.s], ad:(r.a||'').trim() || NO_AD, adn:(r.m||'').replace(/\s+/g,' ').trim() || NO_ADN};
+    }
+    const ds = fb || NO_DS;
     return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds, region: regionOf(r.d), ad:(r.a||'').trim() || NO_AD, adn:(r.m||'').replace(/\s+/g,' ').trim() || NO_ADN};
   });
 }
@@ -299,8 +320,8 @@ function fillFilters(){
     const cur = state[sel];
     const el = $('#f-'+(sel==='region'?'region':sel));
     el.innerHTML = '<option value="">'+label+'</option>' + vals.map(v => '<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
-    if (cur && !vals.includes(cur)) { el.insertAdjacentHTML('beforeend','<option value="'+esc(cur)+'">'+esc(cur)+' (none today)</option>'); }
-    el.value = cur;
+    if (cur && !vals.includes(cur) && sel!=='region') { state[sel] = ''; }
+    el.value = state[sel];
   };
   fill('region', REGIONS, 'All regions');
   const dsList = [...new Set(all.filter(l => !state.region || l.region===state.region).map(l => l.ds))].sort();
@@ -311,6 +332,8 @@ function fillFilters(){
   fill('adn', adnList, 'All Ads Names');
   $('#f-lc').value = state.lc;
   $('#f-date').value = state.date;
+  $('#f-from').value = state.from; $('#f-to').value = state.to;
+  const rg = state.mode==='range'; $('#rangebox').hidden = !rg; $('#f-date').hidden = rg;
 }
 
 function renderSummary(base){
@@ -474,7 +497,7 @@ function render(){
   fillFilters();
   const base = baseLeads();
   renderSummary(base); renderAdn(base); renderQA(base); renderTree(base); renderAds(base); renderLeads(base);
-  const inR = rangeDates().filter(x => days[x]); const d = inR.length ? {rows:{length: inR.reduce((n,x)=>n+days[x].rows.length,0)}} : null;
+  const inR = rangeDates().filter(x => days[x]); const d = inR.length ? {rows:{length: inR.reduce((n,x)=>n+leadsOf(x).length,0)}} : null;
   const syncs = Object.values(days).map(x => x.syncedAt||0);
   const last = syncs.length ? Math.max(...syncs) : 0;
   $('#stamp').textContent = loaded ? (d ? rangeLabel()+' · '+d.rows.length+' new contacts · synced '+new Date((last+MYT)*1000).toISOString().slice(0,16).replace('T',' ')+' MYT' : 'No data for '+rangeLabel()) : 'Loading…';
@@ -482,15 +505,18 @@ function render(){
 
 // controls
 $('#f-date').addEventListener('change', e => { if (e.target.value) { state.date = e.target.value; state.show = 100; render(); } });
-$('#prev').onclick = () => { state.date = addDays(state.date, state.mode==='week'?-7:-1); state.show = 100; render(); };
-$('#next').onclick = () => { state.date = addDays(state.date, state.mode==='week'?7:1); state.show = 100; render(); };
+$('#prev').onclick = () => { if (state.mode==='range'){ const n=spanDays(); state.from=addDays(state.from,-n); state.to=addDays(state.to,-n); } else state.date = addDays(state.date, state.mode==='week'?-7:-1); state.show = 100; render(); };
+$('#next').onclick = () => { if (state.mode==='range'){ const n=spanDays(); state.from=addDays(state.from,n); state.to=addDays(state.to,n); } else state.date = addDays(state.date, state.mode==='week'?7:1); state.show = 100; render(); };
 $('#modeseg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   state.mode = b.dataset.m; state.show = 100;
+  if (state.mode==='range' && !state.from){ state.to = state.date; state.from = addDays(state.date,-6); }
   $('#modeseg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
   render();
 });
-$('#today').onclick = () => { state.date = todayMY(); state.show = 100; render(); };
+$('#today').onclick = () => { state.date = todayMY(); if (state.mode==='range'){ const n=spanDays(); state.to=todayMY(); state.from=addDays(state.to,-(n-1)); } state.show = 100; render(); };
+const setRange = () => { let f=$('#f-from').value, t=$('#f-to').value; if (!f||!t) return; if (f>t) [f,t]=[t,f]; state.from=f; state.to=t; state.show=100; render(); };
+$('#f-from').addEventListener('change', setRange); $('#f-to').addEventListener('change', setRange);
 $('#f-region').addEventListener('change', e => { state.region = e.target.value; state.ds=''; state.ad=''; state.adn=''; render(); });
 $('#f-ds').addEventListener('change', e => { state.ds = e.target.value; state.ad=''; state.adn=''; render(); });
 $('#f-ad').addEventListener('change', e => { state.ad = e.target.value; render(); });
@@ -526,8 +552,8 @@ async function loadData(){
   } while (token);
   const next = {};
   docs.forEach(d => { const f = d.fields||{}; const date = f.date?.stringValue; if (!date) return;
-    let rows = []; try { rows = JSON.parse(f.json?.stringValue||'[]'); } catch(e){}
-    next[date] = {date, syncedAt: Number(f.syncedAt?.integerValue||0), rows}; });
+    let rows = [], tt = []; try { rows = JSON.parse(f.json?.stringValue||'[]'); } catch(e){} try { tt = JSON.parse(f.tt?.stringValue||'[]'); } catch(e){}
+    next[date] = {date, syncedAt: Number(f.syncedAt?.integerValue||0), rows, tt}; });
   days = next; loaded = true; render();
 }
 async function unlock(pw, remember){
