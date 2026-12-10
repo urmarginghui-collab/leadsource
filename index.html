@@ -1,544 +1,653 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daily Lead Source Analysis</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<title>Lead Source Dashboard</title>
 <style>
-[hidden]{display:none!important}
-body{margin:0}
-/* Layout: one column. Date + filters bar → region summary grid → quick answers → drill-down tree → ad table → lead table */
 :root{
-  --bg:#F3F5F7; --panel:#FFFFFF; --sunk:#E9EDF1; --ink:#15202B; --muted:#5D6B78; --line:#D9E0E6;
-  --accent:#0F6E8C;
-  --ni:#C2412D; --ni-bg:#FBE9E5; --ap:#2756C5; --ap-bg:#E6EDFB; --su:#14824F; --su-bg:#E2F4EA;
-  --r-pg:#0F8A8A; --r-sl:#5B4BC4; --r-jb:#C77A0A; --r-un:#7B8794; --r-tt:#D6336C;
-  --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --bg:#F5F6F8; --panel:#FFFFFF; --sunk:#EEF1F4; --ink:#16202A; --muted:#6B7783; --faint:#A3ADB6; --line:#E3E7EB;
+  --accent:#0F6E8C; --accent-soft:#E3EFF4; --ni:#C2412D; --good:#14824F; --warn:#B7700A; --warn-bg:#FDF1DE; --sel:#EEF5F8;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  color-scheme:dark; --bg:#0E1419; --panel:#151D24; --sunk:#1C262F; --ink:#E3EAF0; --muted:#93A2AF; --line:#2A3641;
-  --accent:#4FB3D3; --ni:#F08470; --ni-bg:#3A1F1A; --ap:#7FA2F5; --ap-bg:#1B2742; --su:#55C98E; --su-bg:#15301F;
-  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7; --r-tt:#F06595;}}
+  --bg:#0E1419; --panel:#151D24; --sunk:#1F2932; --ink:#E3EAF0; --muted:#93A2AF; --faint:#5E6B77; --line:#2A3641;
+  --accent:#4FB3D3; --accent-soft:#1A3440; --ni:#F08470; --good:#55C98E; --warn:#EBA63F; --warn-bg:#3A2C14; --sel:#1A2A33;}}
 :root[data-theme="dark"]{
-  color-scheme:dark; --bg:#0E1419; --panel:#151D24; --sunk:#1C262F; --ink:#E3EAF0; --muted:#93A2AF; --line:#2A3641;
-  --accent:#4FB3D3; --ni:#F08470; --ni-bg:#3A1F1A; --ap:#7FA2F5; --ap-bg:#1B2742; --su:#55C98E; --su-bg:#15301F;
-  --r-pg:#3CC4C4; --r-sl:#9D90F0; --r-jb:#EBA63F; --r-un:#8E9BA7; --r-tt:#F06595;}
+  --bg:#0E1419; --panel:#151D24; --sunk:#1F2932; --ink:#E3EAF0; --muted:#93A2AF; --faint:#5E6B77; --line:#2A3641;
+  --accent:#4FB3D3; --accent-soft:#1A3440; --ni:#F08470; --good:#55C98E; --warn:#EBA63F; --warn-bg:#3A2C14; --sel:#1A2A33;}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.5;padding-inline:16px;padding-block:24px 56px}
-.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
-h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
-h2{font-size:17px;margin:0;font-weight:700;text-wrap:balance}
-.sub{color:var(--muted);margin:4px 0 0;font-size:13.5px;max-width:75ch}
-header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end}
-.stamp{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
-.refresh{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
-button.primary{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:600;padding:8px 16px}
-button.primary:hover{filter:brightness(1.08);background:var(--accent)}
-button:disabled{opacity:.55;cursor:default}
-.rstatus{font-size:12.5px;color:var(--muted);max-width:380px;text-align:right}
-.rstatus.ok{color:var(--su)} .rstatus.err{color:var(--ni)}
-@media (max-width:640px){.refresh{align-items:flex-start}.rstatus{text-align:left}}
-.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.bar label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;min-width:0}
-select,input[type=date],button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-select{max-width:260px}
-button{cursor:pointer}
-button:hover{background:var(--sunk)}
-:is(select,input,button,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.datebox{display:flex;gap:6px;align-items:center}
-.datebox button{padding:7px 10px}
-.clear{margin-left:auto;align-self:flex-end}
-.section{display:flex;flex-direction:column;gap:10px}
-.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
-.hint{font-size:12.5px;color:var(--muted)}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding:28px 16px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+main{display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;margin:0;line-height:1.2}
+h2{font-size:16px;margin:0}
+.muted,.meta{color:var(--muted);font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:14px 20px;justify-content:space-between;align-items:center}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;line-height:1.4}
+.btn:hover{background:var(--sunk)}
+.btn.p{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:600}
+.btn.p:hover{filter:brightness(1.08);background:var(--accent)}
+.btn:disabled{opacity:.55;cursor:default}
+.icon{padding:6px 11px}
+:is(button,select,input,summary,a,[data-act]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:7px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.datebox{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.datebtn{position:relative;min-width:150px;text-align:center}
+.datebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#rangebox input{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;font-size:14px}
+.rstatus{font-size:13px;color:var(--muted);margin-top:-18px}
+.rstatus:empty{display:none}
+.rstatus.ok{color:var(--good)} .rstatus.err{color:var(--ni)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;min-width:0}
+.ch{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.ch .meta{margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi .k{color:var(--muted);font-size:13px;font-weight:600}
+.kpi .v{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:4px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:16px;color:var(--muted);font-weight:600;margin-left:6px}
+.kpi .d{font-size:13px;color:var(--muted);margin-top:4px}
+.up{color:var(--good);font-weight:600}.dn{color:var(--ni);font-weight:600}
+.cmp{color:var(--muted);font-size:13px;margin:10px 0 0}
+.adrow{display:grid;grid-template-columns:70px minmax(0,1fr) 140px 150px;gap:16px;align-items:center;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+.adrow:hover{background:var(--sunk)}
+.adrow.h{border-top:0;padding-top:0;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;cursor:default}
+.adrow.h:hover{background:none}
+.track{background:var(--sunk);border-radius:6px;height:26px;position:relative}
+.fill{background:var(--accent);height:100%;border-radius:6px;min-width:3px}
+.track span{position:absolute;top:2px;font-weight:600;font-size:14px;white-space:nowrap}
+.track span.in{left:10px;color:var(--panel)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--ni);font-weight:700}.ok{color:var(--good);font-weight:700}.lo{color:var(--faint)}
+details.other{border-top:1px solid var(--line);padding-top:12px}
+details.other > summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;list-style:none}
+details.other > summary::-webkit-details-marker{display:none}
+details.other > summary::before{content:"▸ "}
+details.other[open] > summary::before{content:"▾ "}
+details.other .box{margin-top:12px}
 table{border-collapse:collapse;width:100%}
-th,td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
-th:first-child,td:first-child{text-align:left}
-thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--sunk)}
-tbody tr:last-child td{border-bottom:0}
-td{font-variant-numeric:tabular-nums}
-.num{font-family:var(--mono);font-size:15px;font-weight:600}
-.pct{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);font-weight:500}
-.total td{background:var(--sunk);font-weight:700}
-.reg{display:inline-flex;align-items:center;gap:8px;font-weight:700}
-.dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--r-un)}
-.dot.PENANG{background:var(--r-pg)} .dot.SELANGOR{background:var(--r-sl)} .dot.JB{background:var(--r-jb)} .dot.TIKTOK{background:var(--r-tt)} .dot.GOOGLE{background:#2B8A3E} .dot.WEBSITE{background:#1971C2} .dot.INSTAGRAM{background:#AE3EC9}
-.c-ni{color:var(--ni)} .c-ap{color:var(--ap)} .c-su{color:var(--su)}
-.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:6px;font-size:13px}
-.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
-.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.q .k{font-size:12px;color:var(--muted);font-weight:600}
-.q .v{font-weight:700;font-size:15px;overflow-wrap:anywhere}
-.q .s{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
-.q.ni{border-left:4px solid var(--ni)} .q.ap{border-left:4px solid var(--ap)} .q.su{border-left:4px solid var(--su)} .q.warn{border-left:4px solid var(--ni)} .q.good{border-left:4px solid var(--su)}
-.tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 0}
-.tree details{border-top:1px solid var(--line)}
-.tree > details:first-child{border-top:0}
-.tree summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) repeat(4,64px);gap:8px;align-items:center;padding:9px 14px}
-.tree summary::-webkit-details-marker{display:none}
-.tree summary .nm{display:flex;align-items:center;gap:8px;min-width:0}
-.tree summary .nm span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tree summary .nm::before{content:"▸";color:var(--muted);font-size:11px;transition:transform .15s;flex:none}
-.tree details[open] > summary .nm::before{transform:rotate(90deg)}
-.tree summary .n{text-align:right;font-family:var(--mono);font-size:13.5px;font-weight:600}
-.tree summary:hover{background:var(--sunk)}
-.lvl2 > summary{padding-left:34px}
-.lvl3 > summary{padding-left:54px}
-.tree .colhead{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,64px);gap:8px;padding:6px 14px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.tree .colhead span:not(:first-child){text-align:right}
-.leadlist{padding:4px 14px 12px 74px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
-.leadlist div{display:flex;flex-wrap:wrap;gap:4px 12px}
-.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;white-space:nowrap}
-.pill.NI{color:var(--ni);background:var(--ni-bg)} .pill.APPT{color:var(--ap);background:var(--ap-bg)} .pill.SU{color:var(--su);background:var(--su-bg)}
-.pill.other{color:var(--muted);background:var(--sunk)}
-a{color:var(--accent);text-underline-offset:3px}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:0 0 10px 14px;white-space:nowrap}
+th:first-child{text-align:left;padding-left:0}
+td{padding:12px 0 12px 14px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{text-align:left;padding-left:0}
+td.name{white-space:normal;min-width:200px;max-width:420px;text-align:left;font-weight:600}
+td.wrap{white-space:normal;text-align:left;min-width:160px}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--sunk)}
+tr.sel td{background:var(--sel)}
+tr.tot td{font-weight:700}
+tr.sub td{color:var(--muted);font-size:14px}
+tr.sub td:first-child{padding-left:18px}
 th.sort{cursor:pointer;user-select:none}
 th.sort:hover{color:var(--ink)}
-th.sort[aria-sort]::after{content:" ↓"}
+th.sort[aria-sort="descending"]::after{content:" ↓"}
 th.sort[aria-sort="ascending"]::after{content:" ↑"}
-.mono{font-family:var(--mono);font-size:13px}
-#adn td.an{white-space:normal;overflow-wrap:anywhere;min-width:240px;max-width:420px;text-align:left}
-#adn td.an button{all:unset;cursor:pointer;color:var(--accent);font-weight:600;line-height:1.35}
-#adn td.an button:hover{text-decoration:underline}
-#adn td.an button::before{content:"▸ ";color:var(--muted);font-size:11px}
-#adn tr.open td.an button::before{content:"▾ "}
-#adn td.dsl{white-space:normal;min-width:180px;max-width:300px;text-align:left;font-size:12.5px;color:var(--muted)}
-#adn tr.open td{background:var(--sunk)}
-#adn tr.det td{text-align:left;white-space:normal;background:var(--sunk);padding:4px 14px 14px 28px}
-.adnbd{display:flex;flex-direction:column;gap:8px;font-size:13.5px}
-.adnbd .row{display:flex;flex-wrap:wrap;gap:4px 14px}
-.adnbd .ttl{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
-.adnbd .dsrow{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,56px);gap:8px;font-family:var(--mono);font-size:12.5px}
-.adnbd .dsrow span:not(:first-child){text-align:right}
-.adnbd .dsrow span:first-child{font-family:var(--sans);overflow-wrap:anywhere}
-.adnbd .leadsx div{display:flex;flex-wrap:wrap;gap:4px 12px}
-.bad{color:var(--ni);font-weight:700} .good{color:var(--su);font-weight:700}
-.empty{padding:28px 16px;text-align:center;color:var(--muted)}
-.leadtbl td{font-size:13.5px}
-.leadtbl td.ds{white-space:normal;min-width:180px}
-details.notes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:13.5px}
+.box{overflow-x:auto}
+.al{display:flex;flex-direction:column;gap:6px}
+.al .it{display:flex;gap:12px;padding:10px 8px;border-radius:8px;cursor:pointer}
+.al .it:hover{background:var(--sunk)}
+.al i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px}
+.al small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.foot{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+.tiles{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;cursor:pointer;text-align:left;display:block;width:100%}
+.tile:hover{border-color:var(--accent)}
+.tile b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.tile b em{color:var(--accent);font-style:normal}
+.tile span{color:var(--muted);font-size:13px}
+.tile.big{grid-row:span 2;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.spark{display:flex;align-items:flex-end;gap:6px;height:64px}
+.spark div{flex:1;background:var(--accent-soft);border-radius:3px;min-height:2px}
+.spark div.c{background:var(--accent)}
+.lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.crumb{font-size:14px;color:var(--muted)}
+.crumb button{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:14px}
+.tag{font-size:11.5px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+.bar{background:var(--sunk);border-radius:5px;height:12px;width:160px;display:inline-block;vertical-align:middle;margin-right:10px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.mx td{text-align:right;vertical-align:top}
+.mx td:first-child{text-align:left}
+.mx td.cell{cursor:pointer;border-radius:6px}
+.mx td.cell:hover{background:var(--sunk)}
+.mx td.cell.on{background:var(--sel)}
+.mx td small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
+.mx td small.bad{color:var(--ni);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.NI{color:var(--ni)} .pill.APPT{color:var(--accent)} .pill.SU{color:var(--good)}
+.exp td{background:var(--sunk);white-space:normal;text-align:left;padding:12px 16px}
+.exp .lst{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.exp .lst div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.exp .ttl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+a{color:var(--accent);text-underline-offset:3px}
+.empty{padding:24px 0;text-align:center;color:var(--muted)}
+.more{display:flex;justify-content:center;gap:10px;align-items:center;color:var(--muted);font-size:13px;margin-top:12px}
+details.notes{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:14px}
 details.notes summary{cursor:pointer;font-weight:600}
 details.notes ul{margin:10px 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
-.more{display:flex;justify-content:center;gap:10px;align-items:center;color:var(--muted);font-size:13px}
-@media (max-width:640px){
-  h1{font-size:22px}
-  .tree summary,.tree .colhead{grid-template-columns:minmax(0,1fr) repeat(4,42px);gap:4px}
-  .lvl2 > summary{padding-left:22px} .lvl3 > summary{padding-left:30px}
-  .leadlist{padding-left:30px}
-  .clear{margin-left:0}
+.short{display:none}
+@media (max-width:760px){
+  .full{display:none} .short{display:inline}
+  body{padding:20px 16px 48px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi .v{font-size:26px}
+  .card{padding:18px 16px}
+  .adrow{grid-template-columns:48px minmax(0,1fr) 72px 72px;gap:8px}
+  .adrow .r{font-size:13px}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tile.big{grid-column:span 2;grid-row:auto}
+  .bar{width:70px}
 }
-@media (prefers-reduced-motion:reduce){.tree summary .nm::before{transition:none}}
 .lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:10}
 .lockbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}
-.lockbox h1{font-size:22px}
-.lockbox input{font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.lockbox input{font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 </style>
-
+</head><body>
 <div id="lock" class="lock"><form id="lockform" class="lockbox">
-  <h1>Daily Lead Source Analysis</h1>
+  <h1>Lead Source Dashboard</h1>
   <label for="pw">Password</label>
   <input id="pw" type="password" autocomplete="current-password" required>
-  <button type="submit" class="primary">Open dashboard</button>
-  <p id="lockerr" class="hint" role="alert"></p>
+  <button type="submit" class="btn p">Open dashboard</button>
+  <p id="lockerr" class="muted" role="alert"></p>
 </form></div>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>Daily Lead Source Analysis</h1>
-      <p class="sub">New Respond.io leads of the chosen day, traced back to Region → Dataset (FB Sales Campaign) → Ad, and where they are now: Not Interested, Appointment or Show Up.</p>
-    </div>
-    <div class="refresh">
-      <button type="button" id="reload">↻ Reload</button>
-      <div class="stamp" id="stamp">Loading…</div>
-      <div class="rstatus" id="rstatus" role="status"></div>
+  <header class="top">
+    <div><h1>Lead Source Dashboard</h1><div class="muted" id="sync">Loading…</div></div>
+    <div class="ctrl">
+      <span class="seg" id="modeseg" role="group" aria-label="Period">
+        <button type="button" data-m="day" aria-pressed="true">Day</button><button type="button" data-m="week" aria-pressed="false">Week</button><button type="button" data-m="month" aria-pressed="false">Month</button><button type="button" data-m="range" aria-pressed="false">Range</button>
+      </span>
+      <span class="datebox">
+        <button type="button" class="btn icon" id="prev" aria-label="Previous period">‹</button>
+        <span class="btn datebtn" id="datelbl"><span id="datetxt"></span><input type="date" id="f-date" aria-label="Pick a date"></span>
+        <span id="rangebox" class="datebox" hidden><input type="date" id="f-from" aria-label="From date"><span class="muted">to</span><input type="date" id="f-to" aria-label="To date"></span>
+        <button type="button" class="btn icon" id="next" aria-label="Next period">›</button>
+      </span>
+      <select id="f-region" class="btn" aria-label="Region"><option value="">All regions</option><option value="PENANG">Penang</option><option value="SELANGOR">Selangor</option><option value="JB">JB</option><option value="OTHER">Other channels</option></select>
+      <button type="button" id="reload" class="btn">↻ Reload</button>
     </div>
   </header>
+  <div class="rstatus" id="rstatus" role="status"></div>
 
-  <div class="bar" role="group" aria-label="Filters">
-    <label for="f-date">Date
-      <span class="datebox">
-        <span class="seg" id="modeseg" role="group" aria-label="Day or week">
-          <button type="button" data-m="day" aria-pressed="true">Day</button>
-          <button type="button" data-m="week" aria-pressed="false">Week</button>
-          <button type="button" data-m="range" aria-pressed="false">Range</button>
-        </span>
-        <button type="button" id="prev" aria-label="Previous day">‹</button>
-        <input type="date" id="f-date">
-        <span id="rangebox" class="datebox" hidden><input type="date" id="f-from" aria-label="From date"><span class="hint">to</span><input type="date" id="f-to" aria-label="To date"></span>
-        <button type="button" id="next" aria-label="Next day">›</button>
-        <button type="button" id="today">Today</button>
-      </span>
-    </label>
-    <label for="f-region">Region <select id="f-region"><option value="">All regions</option></select></label>
-    <label for="f-ds">Dataset <select id="f-ds"><option value="">All datasets</option></select></label>
-    <label for="f-lc">Lifecycle <select id="f-lc">
-      <option value="">All 3 stages</option>
-      <option value="NI">Not Interested</option>
-      <option value="APPT">Appointment</option>
-      <option value="SU">Show Up</option>
-    </select></label>
-    <label for="f-ad">Ad <select id="f-ad"><option value="">All ads</option></select></label>
-    <label for="f-adn">Ads Name <select id="f-adn"><option value="">All Ads Names</option></select></label>
-    <button type="button" class="clear" id="clear">Clear filters</button>
-  </div>
-
-  <section class="section">
-    <div class="sechead">
-      <h2>Summary by Region</h2>
-      <div class="seg" role="group" aria-label="Percentage type">
-        <button type="button" data-p="rate" aria-pressed="true">% of region's new leads</button>
-        <button type="button" data-p="share" aria-pressed="false">% share of column</button>
-      </div>
-    </div>
-    <div class="box"><table id="sum"></table></div>
-  </section>
-
-  <section class="section">
-    <div class="sechead"><h2>Ads Name Analysis</h2><span class="hint">Click a column to sort · click an Ads Name to see its leads · % = of that Ads Name's new leads</span></div>
-    <div class="box"><table id="adn"></table></div>
-  </section>
-
-  <section class="section">
-    <h2>Quick Answers</h2>
-    <div class="qa" id="qa"></div>
-  </section>
-
-  <section class="section">
-    <div class="sechead"><h2 id="treeh">Drill Down: Region → Dataset → Ads Name → Leads</h2>
-      <div class="seg" id="lvlseg" role="group" aria-label="Third level">
-        <button type="button" data-l="adn" aria-pressed="true">By Ads Name</button>
-        <button type="button" data-l="ad" aria-pressed="false">By Ad ID</button>
-      </div></div>
-    <span class="hint">Click a row to open it</span>
-    <div class="tree" id="tree"></div>
-  </section>
-
-  <section class="section">
-    <div class="sechead"><h2>Ad Analysis</h2><span class="hint">Click a column to sort · rates = of that ad's new leads on this day</span></div>
-    <div class="box"><table id="ads"></table></div>
-  </section>
-
-  <section class="section">
-    <div class="sechead"><h2>Leads</h2><span class="hint" id="leadcount"></span></div>
-    <div class="box"><table class="leadtbl" id="leads"></table></div>
-    <div class="more" id="more"></div>
-  </section>
-
-  <details class="notes">
-    <summary>How the numbers work</summary>
-    <ul>
-      <li><b>Which leads:</b> contacts created in Respond.io on the chosen date (00:00 to 23:59, Malaysia time). Switch to <b>Week</b> to add up Monday to Sunday of the week that contains the chosen date; ‹ › then move one week at a time. Switch to <b>Range</b> to pick any start and end date (up to 120 days); ‹ › then move the whole range back or forward.</li>
-      <li><b>Lifecycle:</b> each lead's lifecycle stage right now (at the last sync time shown at the top). Each lead is counted once. Appointment = APPT stage.</li>
-      <li><b>New Leads / Total Leads:</b> every contact created that day from that region, dataset or ad, whatever its stage. Rates are Not Interested ÷ New Leads, Appointment ÷ New Leads, Show Up ÷ New Leads.</li>
-      <li><b>Dataset:</b> the contact field <i>FB Sales Campaign</i>. <b>Ad:</b> the contact field <i>Ads ID</i>. <b>Ads Name:</b> the contact field <i>Ads Name</i>, shown in full. Leads with no Ads Name are counted as <i>Unclassified</i> (this field only started being filled on 13 Oct 2026, so older days are mostly Unclassified). One Ads Name can run in more than one dataset; the Ads Name Analysis adds them up and shows the split when you click it.</li>
-      <li><b>Region:</b> read from the dataset name (the "$" in front is ignored): contains Penang → PENANG, Selangor → SELANGOR, Johor or JB → JB. Leads with no FB Sales Campaign but with a <i>TT Campaign</i> (TikTok lead form) are <b>TIKTOK</b>; for them Dataset = TT Campaign, Ad = TT Ads ID and Ads Name = TT Ads Name. Leads with neither are sorted by channel: <b>GOOGLE SEM</b> (contact source or tag Google SEM), <b>WEBSITE</b> (tag Website), <b>INSTAGRAM</b> (contact source IG or tag Instagram). Anything else is UNCLASSIFIED. Nothing is guessed.</li>
-      <li><b>Not counted:</b> contacts assigned to <i>UR Recruiter</i> or <i>HR UR</i>, or tagged <i>Recruitment</i> (job applicants, not customers) are left out of every number.</li>
-      <li><b>Low-quality ad:</b> at least 3 new leads and the highest Not Interested rate. <b>Quality ad:</b> at least 3 new leads and the highest (Appointment + Show Up) rate.</li>
-      <li>Customer names and phone numbers are not stored here. Click <b>Open #ID</b> to see the lead in Respond.io (needs a Respond.io login).</li>
-      <li>Data updates every night at 11:50pm and when Ginghui refreshes. This page reloads the data every 5 minutes.</li>
-    </ul>
-  </details>
+  <main id="home">
+    <section><div class="kpis" id="kpis"></div><p class="cmp" id="cmp"></p></section>
+    <section class="card" id="adscard"></section>
+    <section class="card" id="attn"></section>
+    <section class="card" id="regcard"></section>
+    <section><div class="lbl">Drill down</div><div class="tiles" id="tiles"></div></section>
+    <details class="notes">
+      <summary>How the numbers work</summary>
+      <ul>
+        <li><b>Which leads:</b> every number on the page is about the same group of people: contacts created in Respond.io in the chosen period (Malaysia time). Customer names and phone numbers are not stored on this page; click Open #ID to see a lead in Respond.io. Contacts assigned to UR Recruiter / HR UR or tagged Recruitment are left out.</li>
+        <li><b>Stages:</b> each lead is counted once, at its lifecycle stage right now. A lead is Not Interested, Appointment or Show Up — never two at once — so Appt + Show Up never counts the same person twice. CVR = (Appointment + Show Up) ÷ New Leads.</li>
+        <li><b>Comparisons:</b> a period that has not finished is compared with the same amount of time in the previous period (today until now vs yesterday until the same time). Finished periods are compared with the full previous period.</li>
+        <li><b>Young leads:</b> leads from the last few days have had less time to book, so their CVR is naturally lower. Periods still running are marked “in progress”.</li>
+        <li><b>Ads campaigns:</b> grouped by Ads Name — contains 1313, 413 or 399. Percentages next to campaign leads are shares of the three campaigns added together.</li>
+        <li><b>Regions:</b> from the FB Sales Campaign name (Penang / Selangor / Johor or JB). Other channels = TikTok lead forms, Google SEM, Website, Instagram and contacts with no campaign.</li>
+        <li><b>Needs Attention:</b> only shows a pattern when it has at least 20 leads and the gap from the comparison group is statistically clear (two-proportion test, 95%). It also checks the previous period, so a one-day spike is not reported as a trend.</li>
+        <li><b>Grey numbers:</b> rates based on fewer than 10 leads — too few to judge.</li>
+      </ul>
+    </details>
+  </main>
+  <main id="drill" hidden></main>
 </div>
 
 <script>
+const PRIV = false;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const REGIONS = ['PENANG','SELANGOR','JB','TIKTOK','GOOGLE SEM','WEBSITE','INSTAGRAM','UNCLASSIFIED'];
-const SRC_REGION = {SEM:'GOOGLE SEM', WEB:'WEBSITE', IG:'INSTAGRAM'};
-const SRC_DS = {SEM:'Google SEM', WEB:'Website', IG:'Instagram'};
-const STAGES = [['NI','Not Interested','c-ni'],['APPT','Appointment','c-ap'],['SU','Show Up','c-su']];
+const MYT = 8*3600, DAY = 86400;
 const LC_MAP = {'NOT INTERESTED':'NI','APPT':'APPT','SHOW UP':'SU'};
-const NO_DS = '(No FB Sales Campaign)', NO_AD = '(No Ad ID)';
-const CSC = [[/^evelyn/i,'Evelyn'],[/^ging ?hui/i,'Ging Hui'],[/^irene/i,'Irene'],[/^yu ?ting/i,'Yu Ting'],[/^zhi ?tian/i,'Zhi Tian'],[/^xin ?ni/i,'Xin Ni'],[/^gracey/i,'Gracey'],[/^grace/i,'Grace'],[/^(tan )?yi ?ling/i,'Yi Ling'],[/^sujin/i,'Sujin']];
+const LC_NAME = {NI:'Not Interested',APPT:'Appointment',SU:'Show Up'};
+const FB_AREAS = ['PENANG','SELANGOR','JB'];
+const AREAS = ['PENANG','SELANGOR','JB','OTHER'];
+const AREA_NAME = {PENANG:'Penang',SELANGOR:'Selangor',JB:'JB',OTHER:'Other channels'};
+const CHANNELS = ['TIKTOK','GOOGLE SEM','WEBSITE','INSTAGRAM','UNCLASSIFIED'];
+const CH_NAME = {TIKTOK:'TikTok','GOOGLE SEM':'Google SEM',WEBSITE:'Website',INSTAGRAM:'Instagram',UNCLASSIFIED:'No campaign'};
+const CAMPS = ['1313','413','399'];
+const CAMP_RE = {'1313':/1313/, '413':/(^|[^0-9])413([^0-9]|$)/, '399':/(^|[^0-9])399([^0-9]|$)/};
+const NO_ADN = '(No Ads Name)';
+const SRC_REGION = {SEM:'GOOGLE SEM', WEB:'WEBSITE', IG:'INSTAGRAM'};
+const CSC = [[/^evelyn/i,'Evelyn'],[/^ging ?hui/i,'Ging Hui'],[/^irene/i,'Irene'],[/^yu ?ting/i,'Yu Ting'],[/^zhi ?tian/i,'Zhi Tian'],[/^xin ?ni/i,'Xin Ni'],[/^gracey/i,'Gracey'],[/^grace/i,'Grace'],[/^(tan )?yi ?ling/i,'Yi Ling'],[/^sujin/i,'Sujin'],[/^(csc )?pei ?ni/i,'Pei Ni'],[/^joanne/i,'Joanne']];
 const cscName = n => { n = (n||'').trim(); for (const [re,v] of CSC) if (re.test(n)) return v; return n || 'Unassigned'; };
-function regionOf(ds){
-  const x = (ds||'').toLowerCase();
-  if (/\bpenang\b/.test(x)) return 'PENANG';
-  if (/\bselangor\b/.test(x)) return 'SELANGOR';
-  if (/\bjohor\b|\bjb\b/.test(x)) return 'JB';
-  return 'UNCLASSIFIED';
-}
-const MYT = 8*3600;
-const todayMY = () => new Date(Date.now()+MYT*1000).toISOString().slice(0,10);
-const addDays = (d,n) => { const t = new Date(d+'T00:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
-const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const pretty = d => { const [y,m,dd] = d.split('-').map(Number); return dd+' '+MON[m-1]+' '+y; };
-const timeMY = t => { const d = new Date((t+MYT)*1000); return d.toISOString().slice(11,16); };
-const pct = (a,b) => b ? (a/b*100).toFixed(a/b*100 >= 10 || a===0 ? 0 : 1)+'%' : '–';
-
-let days = {};            // date -> {rows, syncedAt}
-let state = {mode:'day', from:'', to:'', date: todayMY(), region:'', ds:'', lc:'', ad:'', adn:'', pmode:'rate', adSort:{k:'total',dir:-1}, adnSort:{k:'total',dir:-1}, lvl:'adn', show:100};
-const NO_ADN = 'Unclassified';
-const adnOpen = new Set();
-
-const weekStart = d => { const t = new Date(d+'T00:00:00Z'); return addDays(d, -((t.getUTCDay()+6)%7)); };
-const rangeDates = () => {
-  if (state.mode==='week') return [0,1,2,3,4,5,6].map(i => addDays(weekStart(state.date), i));
-  if (state.mode==='range'){ const out=[]; for (let d=state.from; d<=state.to && out.length<120; d=addDays(d,1)) out.push(d); return out; }
-  return [state.date];
-};
-const spanDays = () => rangeDates().length;
-const rangeLabel = () => { if (state.mode==='range') return pretty(state.from)+' – '+pretty(state.to)+' ('+spanDays()+' day'+(spanDays()===1?'':'s')+')'; if (state.mode!=='week') return pretty(state.date); const r = rangeDates(); return 'Week '+pretty(r[0])+' – '+pretty(r[6]); };
-const dateMY = t => new Date((t+MYT)*1000).toISOString().slice(0,10);
-const leadsInRange = () => rangeDates().flatMap(d => leadsOf(d));
+function regionOf(ds){ const x = (ds||'').toLowerCase();
+  if (/\bpenang\b/.test(x)) return 'PENANG'; if (/\bselangor\b/.test(x)) return 'SELANGOR'; if (/\bjohor\b|\bjb\b/.test(x)) return 'JB'; return 'UNCLASSIFIED'; }
 const isRecruit = r => r.s==='REC' || /recruit|^hr\b/i.test((r.c||'').trim());
-function leadsOf(date){
-  const d = days[date]; if (!d) return [];
-  const TT = d.tt || [];
-  return d.rows.filter(r => !isRecruit(r)).map(r => {
-    const fb = (r.d||'').trim();
-    const tt = (r.x!=null && TT[r.x]) || null;
-    if (!fb && tt){
-      const tc = (tt[0]||'').trim() || '(No TT Campaign)';
-      return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds:'TikTok · '+tc, region:'TIKTOK', ad:(tt[1]||'').trim() || NO_AD, adn:(tt[2]||'').replace(/\s+/g,' ').trim() || NO_ADN};
+
+/* ---------- dates (all in Malaysia time) ---------- */
+const dOf = t => new Date((t+MYT)*1000).toISOString().slice(0,10);
+const t0 = d => Date.parse(d+'T00:00:00Z')/1000 - MYT;
+const addDays = (d,n) => { const x = new Date(d+'T00:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+const dow = d => new Date(d+'T00:00:00Z').getUTCDay();
+const weekStart = d => addDays(d, -((dow(d)+6)%7));
+const monthStart = d => d.slice(0,8)+'01';
+const monthEnd = d => { const [y,m] = d.split('-').map(Number); return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10); };
+const addMonths = (d,n) => { const [y,m] = d.split('-').map(Number); return new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,10); };
+const nDays = (a,b) => Math.round((t0(b)-t0(a))/DAY)+1;
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fD = d => { const [,m,dd] = d.split('-').map(Number); return WD[dow(d)]+' '+dd+' '+MON[m-1]; };
+const fDY = d => fD(d)+' '+d.slice(0,4);
+const fRange = (a,b) => a===b ? fDY(a) : (a.slice(0,4)===b.slice(0,4) ? fD(a) : fDY(a))+' – '+fDY(b);
+const fMonth = d => MON[Number(d.slice(5,7))-1]+' '+d.slice(0,4);
+const fShort = d => { const [,m,dd] = d.split('-').map(Number); return dd+' '+MON[m-1]; };
+const fTime = t => { const x = new Date((t+MYT)*1000); let h = x.getUTCHours(); const m = x.getUTCMinutes(); const ap = h>=12?'PM':'AM'; h = h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap; };
+
+/* ---------- numbers ---------- */
+const pct = (k,n) => { if (!n) return '–'; const r = k/n*100; return (r===0 ? '0' : r<10 ? r.toFixed(1) : Math.round(r))+'%'; };
+const kr = (k,n) => k+' ('+pct(k,n)+')';
+const nf = n => Number(n).toLocaleString('en-US');
+function tally(L){ const t = {n:L.length, NI:0, APPT:0, SU:0}; for (const l of L) if (l.lc) t[l.lc]++; t.cv = t.APPT+t.SU; return t; }
+const minus = (a,b) => ({n:a.n-b.n, NI:a.NI-b.NI, APPT:a.APPT-b.APPT, SU:a.SU-b.SU, cv:a.cv-b.cv});
+function zt(k1,n1,k2,n2){ if (!n1 || !n2) return 0; const p = (k1+k2)/(n1+n2); const se = Math.sqrt(p*(1-p)*(1/n1+1/n2)); return se ? (k1/n1-k2/n2)/se : 0; }
+const LOW_N = 10, MIN_N = 20;
+
+/* ---------- data ---------- */
+let days = {}, ALL = [], NOW = 0, MIN_DATE = '', loaded = false;
+function build(){
+  const out = [];
+  for (const date in days){
+    const d = days[date], TT = d.tt || [];
+    for (const r of d.rows || []){
+      if (isRecruit(r)) continue;
+      const fb = (r.d||'').trim(), tt = (r.x!=null && TT[r.x]) || null;
+      let region, ds, ad, adn;
+      if (!fb && tt){ region = 'TIKTOK'; ds = 'TikTok · '+(((tt[0]||'').trim())||'(no TT campaign)'); ad = (tt[1]||'').trim(); adn = (tt[2]||''); }
+      else if (!fb && SRC_REGION[r.s]){ region = SRC_REGION[r.s]; ds = CH_NAME[region]; ad = (r.a||'').trim(); adn = r.m||''; }
+      else { region = regionOf(fb); ds = fb || '(No FB Sales Campaign)'; ad = (r.a||'').trim(); adn = r.m||''; }
+      adn = adn.replace(/\s+/g,' ').trim() || NO_ADN;
+      let camp = ''; for (const c of CAMPS) if (CAMP_RE[c].test(adn)) { camp = c; break; }
+      out.push({id:r.i, name:(r.n||'').trim(), phone:r.p||'', t:r.t, lc:LC_MAP[r.l]||'', lcRaw:r.l||'', csc:cscName(r.c), ds, region,
+        area: FB_AREAS.includes(region) ? region : 'OTHER', ad: ad || '(No Ad ID)', adn, camp});
     }
-    if (!fb && SRC_REGION[r.s]){
-      return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds:SRC_DS[r.s], region:SRC_REGION[r.s], ad:(r.a||'').trim() || NO_AD, adn:(r.m||'').replace(/\s+/g,' ').trim() || NO_ADN};
-    }
-    const ds = fb || NO_DS;
-    return {id:r.i, name:(r.n||'').trim() || '(no name)', phone:r.p||'', t:r.t, lcRaw:r.l||'', lc: LC_MAP[r.l]||'', csc: cscName(r.c), ds, region: regionOf(r.d), ad:(r.a||'').trim() || NO_AD, adn:(r.m||'').replace(/\s+/g,' ').trim() || NO_ADN};
-  });
+  }
+  out.sort((a,b) => a.t-b.t);
+  ALL = out;
+  NOW = Math.max(0, ...Object.values(days).map(x => x.syncedAt||0));
+  MIN_DATE = Object.keys(days).sort()[0] || '';
 }
-// all new leads of the day after Region/Dataset/Ad filters (lifecycle filter applied separately)
-function baseLeads(){
-  return leadsInRange().filter(l => (!state.region || l.region===state.region) && (!state.ds || l.ds===state.ds) && (!state.ad || l.ad===state.ad) && (!state.adn || l.adn===state.adn));
+function between(a,b){ let lo = 0, hi = ALL.length; while (lo<hi){ const m = (lo+hi)>>1; if (ALL[m].t < a) lo = m+1; else hi = m; }
+  const out = []; for (let i = lo; i < ALL.length && ALL[i].t < b; i++) out.push(ALL[i]); return out; }
+const inReg = l => !state.region || l.area===state.region;
+const leadsIn = (a,b,ignoreRegion) => between(a,b).filter(l => ignoreRegion || inReg(l));
+const campLabel = c => c || 'Other';
+const chLabel = l => l.adn!==NO_ADN ? l.adn : 'No Ads Name · '+(l.area==='OTHER' ? CH_NAME[l.region] : AREA_NAME[l.area]+' dataset');
+
+/* ---------- state ---------- */
+const todayMY = () => dOf(Math.floor(Date.now()/1000));
+let state = {mode:'day', date:'', from:'', to:'', region:'', view:'home', dp:{}, rmode:'7', rf:'', rt:'', otherOpen:false, chOpen:false,
+  tm:'', tw:'', tsel:null, tcell:null, open:new Set(), sort:{}, show:100, stage:'all3', group:'ad'};
+
+function period(){
+  const m = state.mode, d = state.date; let s, e;
+  if (m==='day'){ s = e = d; }
+  else if (m==='week'){ s = weekStart(d); e = addDays(s,6); }
+  else if (m==='month'){ s = monthStart(d); e = monthEnd(d); }
+  else { s = state.from; e = state.to; }
+  const a = t0(s), b = t0(addDays(e,1));
+  const live = a <= NOW && b > NOW+1, future = a > NOW;
+  const effB = live ? NOW+1 : b;
+  let ps, pe; if (m==='month'){ ps = addMonths(s,-1); pe = monthEnd(ps); } else { const n = nDays(s,e); ps = addDays(s,-n); pe = addDays(e,-n); }
+  const pa = t0(ps), pFull = t0(addDays(pe,1)), pb = live ? Math.min(pa+(effB-a), pFull) : pFull;
+  const endD = live ? dOf(NOW) : e;
+  return {m, s, e, a, b, effB, live, future, ps, pe, pa, pb, endD};
 }
-const inStage = l => l.lc && (!state.lc || l.lc===state.lc);
-function tally(list){
-  const t = {total:list.length, NI:0, APPT:0, SU:0};
-  list.forEach(l => { if (l.lc) t[l.lc]++; });
-  return t;
+function periodLabel(P){
+  if (P.m==='day') return (P.s===dOf(NOW) ? 'Today · ' : '')+fDY(P.s);
+  if (P.m==='month') return fMonth(P.s);
+  return fRange(P.s, P.e);
+}
+function cmpLabel(P){
+  if (P.live){
+    const unit = P.m==='day' ? '' : P.m==='week' ? 'week' : P.m==='month' ? 'month' : 'period';
+    if (P.m==='day') return 'Compared with '+fD(P.ps)+', 0:00 – '+fTime(P.pb-1)+' (same hours)';
+    return 'Compared with '+fRange(P.ps, dOf(P.pb-1))+' until '+fTime(P.pb-1)+' (same point in the '+unit+')';
+  }
+  return 'Compared with '+(P.m==='day' ? fDY(P.ps) : P.m==='month' ? fMonth(P.ps) : fRange(P.ps, P.pe));
 }
 
-function fillFilters(){
-  const all = leadsInRange();
-  const fill = (sel, vals, label) => {
-    const cur = state[sel];
-    const el = $('#f-'+(sel==='region'?'region':sel));
-    el.innerHTML = '<option value="">'+label+'</option>' + vals.map(v => '<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
-    if (cur && !vals.includes(cur) && sel!=='region') { state[sel] = ''; }
-    el.value = state[sel];
+/* ---------- home: KPIs ---------- */
+function renderKPI(P){
+  const cur = tally(leadsIn(P.a, P.effB)), prv = tally(leadsIn(P.pa, P.pb));
+  const hasPrev = P.pa >= t0(MIN_DATE||'2000-01-01');
+  const dl = cur.n - prv.n;
+  const lead = hasPrev ? (dl===0 ? 'same as ' : '<span class="'+(dl>0?'up':'dn')+'">'+(dl>0?'▲ ':'▼ ')+nf(Math.abs(dl))+'</span> vs ')+nf(prv.n) : 'no earlier data';
+  const rateCard = (key, label, goodUp) => {
+    const r = cur.n ? cur[key]/cur.n : 0, pr = prv.n ? prv[key]/prv.n : 0, diff = (r-pr)*100;
+    let sub = 'no earlier data';
+    if (hasPrev){ sub = 'vs '+kr(prv[key], prv.n);
+      if (cur.n >= LOW_N && prv.n >= LOW_N && Math.abs(diff) >= 1){ const good = goodUp ? diff>0 : diff<0;
+        sub = '<span class="'+(good?'up':'dn')+'">'+(diff>0?'▲ ':'▼ ')+Math.abs(diff).toFixed(Math.abs(diff)<10?1:0)+' pts</span> '+sub; } }
+    return '<div class="card kpi"><div class="k">'+label+'</div><div class="v">'+nf(cur[key])+'<small>('+pct(cur[key],cur.n)+')</small></div><div class="d">'+sub+'</div></div>';
   };
-  fill('region', REGIONS, 'All regions');
-  const dsList = [...new Set(all.filter(l => !state.region || l.region===state.region).map(l => l.ds))].sort();
-  fill('ds', dsList, 'All datasets');
-  const adList = [...new Set(all.filter(l => (!state.region || l.region===state.region) && (!state.ds || l.ds===state.ds)).map(l => l.ad))].sort();
-  fill('ad', adList, 'All ads');
-  const adnList = [...new Set(all.filter(l => (!state.region || l.region===state.region) && (!state.ds || l.ds===state.ds)).map(l => l.adn))].sort((a,b)=> (a===NO_ADN)-(b===NO_ADN) || a.localeCompare(b));
-  fill('adn', adnList, 'All Ads Names');
-  $('#f-lc').value = state.lc;
-  $('#f-date').value = state.date;
-  $('#f-from').value = state.from; $('#f-to').value = state.to;
-  const rg = state.mode==='range'; $('#rangebox').hidden = !rg; $('#f-date').hidden = rg;
+  $('#kpis').innerHTML = '<div class="card kpi"><div class="k">New Leads</div><div class="v">'+nf(cur.n)+'</div><div class="d">'+lead+'</div></div>'
+    + rateCard('NI','Not Interested',false) + rateCard('APPT','Appointment',true) + rateCard('SU','Show Up',true);
+  $('#cmp').textContent = P.future ? 'This period has not started yet.' : hasPrev ? cmpLabel(P) : 'No data before '+fDY(MIN_DATE)+' to compare with.';
 }
 
-function renderSummary(base){
-  const stages = STAGES.filter(s => !state.lc || s[0]===state.lc);
-  const rows = REGIONS.map(r => ({r, t: tally(base.filter(l => l.region===r))}));
-  const tot = tally(base);
-  const cell = (n, row, key) => {
-    const p = state.pmode==='rate' ? pct(n, row.total) : pct(n, tot[key]);
-    return '<td><span class="num">'+n+'</span><span class="pct">'+p+'</span></td>';
-  };
-  let h = '<thead><tr><th>Region</th><th>New Leads</th>'+stages.map(s => '<th class="'+s[2]+'">'+s[1]+'</th>').join('')+'</tr></thead><tbody>';
-  rows.forEach(({r,t}) => {
-    h += '<tr><td><span class="reg"><span class="dot '+r+'"></span>'+r+'</span></td>'+
-      '<td><span class="num">'+t.total+'</span><span class="pct">'+(state.pmode==='share'?pct(t.total,tot.total):'')+'</span></td>'+
-      stages.map(s => cell(t[s[0]], t, s[0])).join('')+'</tr>';
+/* ---------- home: Ads campaigns ---------- */
+function campFlags(T){
+  let ni = '', cv = '', zn = 0, zc = 0;
+  CAMPS.filter(k => T[k].n >= LOW_N).forEach(k => {
+    const R = CAMPS.filter(x => x!==k).reduce((a,x) => ({n:a.n+T[x].n, NI:a.NI+T[x].NI, cv:a.cv+T[x].cv}), {n:0,NI:0,cv:0});
+    const z1 = zt(T[k].NI,T[k].n,R.NI,R.n), z2 = zt(T[k].cv,T[k].n,R.cv,R.n);
+    if (z1 >= 1.96 && T[k].NI/T[k].n - R.NI/R.n >= .05 && z1 > zn){ ni = k; zn = z1; }
+    if (z2 >= 1.96 && T[k].cv >= 3 && z2 > zc){ cv = k; zc = z2; }
   });
-  h += '<tr class="total"><td>TOTAL</td><td><span class="num">'+tot.total+'</span><span class="pct">'+(state.pmode==='share'?'100%':'')+'</span></td>'+
-    stages.map(s => '<td><span class="num">'+tot[s[0]]+'</span><span class="pct">'+(state.pmode==='rate'?pct(tot[s[0]],tot.total):'100%')+'</span></td>').join('')+'</tr></tbody>';
-  $('#sum').innerHTML = h;
+  return {ni, cv};
 }
-
-function groupBy(list, key){ const m = new Map(); list.forEach(l => { const k = l[key]; if (!m.has(k)) m.set(k, []); m.get(k).push(l); }); return m; }
-function topBy(map, stage){
-  let best = null;
-  map.forEach((list, k) => { const t = tally(list); if (t[stage] > 0 && (!best || t[stage] > best.n || (t[stage]===best.n && t.total < best.total))) best = {k, n:t[stage], total:t.total}; });
-  return best;
-}
-function adStats(base){
-  const m = groupBy(base, 'ad');
-  return [...m.entries()].map(([ad, list]) => {
-    const t = tally(list);
-    const dsCount = groupBy(list,'ds'); const ds = [...dsCount.entries()].sort((a,b)=>b[1].length-a[1].length)[0][0];
-    return {ad, ds, region: regionOf(ds===NO_DS?'':ds), ...t, niR: t.total?t.NI/t.total:0, apR: t.total?t.APPT/t.total:0, suR: t.total?t.SU/t.total:0, qR: t.total?(t.APPT+t.SU)/t.total:0};
+function renderAds(P){
+  const L = leadsIn(P.a, P.effB);
+  const G = {'':[]}; CAMPS.forEach(k => G[k] = []); L.forEach(l => G[l.camp].push(l));
+  const T = {}; for (const k in G) T[k] = tally(G[k]);
+  const tot = CAMPS.reduce((n,k) => n+T[k].n, 0), max = Math.max(1, ...CAMPS.map(k => T[k].n));
+  const F = campFlags(T);
+  let h = '<div class="ch"><h2>Ads Campaigns</h2><span class="meta">% = share of '+nf(tot)+' campaign leads (1313 + 413 + 399)</span></div>'
+    + '<div class="adrow h"><span>Ads</span><span>New Leads</span><span class="r"><span class="full">Not Interested</span><span class="short">NI</span></span><span class="r"><span class="full">Appt + Show Up</span><span class="short">Appt+SU</span></span></div>';
+  CAMPS.forEach(k => { const t = T[k], w = t.n/max*100, lo = t.n < LOW_N ? ' lo' : '';
+    const lab = nf(t.n)+' ('+pct(t.n,tot)+')';
+    h += '<div class="adrow" data-act="go" data-v="ads" data-camp="'+k+'" role="button" tabindex="0"><b>'+k+'</b><div class="track"><div class="fill" style="width:'+w+'%"></div>'
+      + (w > 28 ? '<span class="in">'+lab+'</span>' : '<span style="left:calc('+w+'% + 10px)">'+lab+'</span>')+'</div>'
+      + '<span class="r'+(F.ni===k?' bad':lo)+'">'+kr(t.NI,t.n)+'</span><span class="r'+(F.cv===k?' ok':lo)+'">'+kr(t.cv,t.n)+'</span></div>';
   });
+  const O = G[''], groups = [...grp(O, chLabel).entries()].map(([k,l]) => ({k, ...tally(l)})).sort((a,b) => b.n-a.n || a.k.localeCompare(b.k));
+  h += '<details class="other" id="otherads"'+(state.otherOpen?' open':'')+'><summary>Other ads · '+nf(O.length)+' leads</summary><div class="box"><table><thead><tr><th>Ads Name / source</th><th>Leads</th><th>Not Interested</th><th>Appt + Show Up</th></tr></thead><tbody>'
+    + (groups.length ? groups.map(g => '<tr><td class="name">'+esc(g.k)+'</td><td>'+nf(g.n)+'</td><td class="'+(g.n<LOW_N?'lo':'')+'">'+kr(g.NI,g.n)+'</td><td class="'+(g.n<LOW_N?'lo':'')+'">'+kr(g.cv,g.n)+'</td></tr>').join('') : '<tr><td colspan="4" class="empty">None</td></tr>')
+    + '</tbody></table></div></details>';
+  $('#adscard').innerHTML = h;
+  $('#otherads').addEventListener('toggle', e => state.otherOpen = e.target.open);
 }
+function grp(L, keyFn){ const m = new Map(); for (const l of L){ const k = typeof keyFn==='function' ? keyFn(l) : l[keyFn]; if (!m.has(k)) m.set(k, []); m.get(k).push(l); } return m; }
 
-function renderQA(base){
-  const byR = groupBy(base,'region'), byD = groupBy(base,'ds'), byA = groupBy(base.filter(l=>l.ad!==NO_AD),'ad');
-  const card = (cls, k, best, stage, unit) => '<div class="q '+cls+'"><span class="k">'+k+'</span>'+
-    (best ? '<span class="v">'+esc(best.k)+'</span><span class="s">'+best.n+' '+unit+' · of '+best.total+' new leads</span>' : '<span class="v">None</span><span class="s">No '+unit+' on this day</span>')+'</div>';
-  const ads = adStats(base).filter(a => a.ad!==NO_AD && a.total >= 3);
-  const low = ads.filter(a => a.NI>0).sort((a,b)=> b.niR-a.niR || b.NI-a.NI)[0];
-  const good = ads.filter(a => a.APPT+a.SU>0).sort((a,b)=> b.qR-a.qR || (b.APPT+b.SU)-(a.APPT+a.SU))[0];
-  $('#qa').innerHTML =
-    card('ni','1 · Not Interested mainly from which region', topBy(byR,'NI'), 'NI', 'Not Interested') +
-    card('ni','2 · Dataset with most Not Interested', topBy(byD,'NI'), 'NI', 'Not Interested') +
-    card('ni','3 · Ad with most Not Interested', topBy(byA,'NI'), 'NI', 'Not Interested') +
-    card('ap','4 · Region with most Appointments', topBy(byR,'APPT'), 'APPT', 'Appointment') +
-    card('ap','5 · Ad with most Appointments', topBy(byA,'APPT'), 'APPT', 'Appointment') +
-    '<div class="q su"><span class="k">6 · Most Show Ups (Region / Dataset / Ad)</span>'+
-      (topBy(byR,'SU') ? '<span class="v">'+esc(topBy(byR,'SU').k)+'</span><span class="s">Dataset: '+esc(topBy(byD,'SU').k)+'<br>Ad: '+esc(topBy(byA,'SU')?.k || '–')+'</span>' : '<span class="v">None</span><span class="s">No Show Up on this day</span>')+'</div>' +
-    '<div class="q warn"><span class="k">7 · Low-quality ad (highest Not Interested rate)</span>'+
-      (low ? '<span class="v">'+esc(low.ad)+'</span><span class="s">'+low.NI+' of '+low.total+' Not Interested ('+pct(low.NI,low.total)+') · '+esc(low.ds)+'</span>' : '<span class="v">None</span><span class="s">No ad with 3+ leads and Not Interested</span>')+'</div>' +
-    '<div class="q good"><span class="k">8 · Quality ad (best Appointment + Show Up rate)</span>'+
-      (good ? '<span class="v">'+esc(good.ad)+'</span><span class="s">'+(good.APPT+good.SU)+' of '+good.total+' progressed ('+pct(good.APPT+good.SU,good.total)+') · '+esc(good.ds)+'</span>' : '<span class="v">None yet</span><span class="s">No ad with 3+ leads reached Appointment / Show Up</span>')+'</div>';
+/* ---------- home: Needs Attention ---------- */
+function attnWindow(P){
+  if (nDays(P.s, P.e) >= 7) return {a:P.a, b:P.effB, pa:P.pa, pb:P.pb, label: fRange(P.s, dOf(P.effB-1))+' vs '+fRange(P.ps, dOf(P.pb-1))};
+  const ce = P.endD, cs = addDays(ce,-6), a = t0(cs), b = P.effB;
+  return {a, b, pa:a-7*DAY, pb:b-7*DAY, label:'Last 7 days ('+fRange(cs, ce)+') vs previous 7 days'};
 }
-
-const pill = l => l.lc ? '<span class="pill '+l.lc+'">'+({NI:'Not Interested',APPT:'Appointment',SU:'Show Up'})[l.lc]+'</span>' : '<span class="pill other">'+esc(l.lcRaw||'—')+'</span>';
-const link = l => '<a href="https://app.respond.io/space/158093/inbox/'+l.id+'" target="_blank" rel="noopener">Open #'+l.id+'</a>';
-const openSet = new Set();
-function renderTree(base){
-  const nums = t => '<span class="n">'+t.total+'</span><span class="n c-ni">'+t.NI+'</span><span class="n c-ap">'+t.APPT+'</span><span class="n c-su">'+t.SU+'</span>';
-  const det = (key, cls, label, t, inner) => '<details class="'+cls+'" data-k="'+esc(key)+'"'+(openSet.has(key)?' open':'')+'><summary><span class="nm">'+label+'</span>'+nums(t)+'</summary>'+inner+'</details>';
-  let h = '<div class="colhead"><span>Name</span><span>New</span><span class="c-ni">NI</span><span class="c-ap">Appt</span><span class="c-su">Show</span></div>';
-  const byR = groupBy(base,'region');
-  REGIONS.filter(r => byR.has(r)).forEach(r => {
-    const rl = byR.get(r);
-    let dsH = '';
-    [...groupBy(rl,'ds').entries()].sort((a,b)=> tally(b[1]).total - tally(a[1]).total).forEach(([ds, dl]) => {
-      let adH = '';
-      [...groupBy(dl,state.lvl).entries()].sort((a,b)=> b[1].length - a[1].length).forEach(([ad, al]) => {
-        const shown = al.filter(inStage);
-        const inner = '<div class="leadlist">'+(shown.length ? shown.map(l => '<div>'+link(l)+pill(l)+'<span>'+esc(l.csc)+'</span></div>').join('') : '<div class="hint">No lead from this one is at '+(state.lc?'this stage':'Not Interested / Appointment / Show Up')+' yet ('+al.length+' new).</div>')+'</div>';
-        adH += det(r+'|'+ds+'|'+state.lvl+'|'+ad, 'lvl3', '<span class="t'+(state.lvl==='ad'?' mono':'')+'" title="'+esc(ad)+'">'+esc(ad)+'</span>', tally(al), inner);
-      });
-      dsH += det(r+'|'+ds, 'lvl2', '<span class="t">'+esc(ds)+'</span>', tally(dl), adH);
-    });
-    h += det(r, 'lvl1', '<span class="dot '+r+'"></span><span class="t"><b>'+r+'</b></span>', tally(rl), dsH);
-  });
-  if (!base.length) h = '<div class="empty">'+emptyMsg()+'</div>';
-  $('#tree').innerHTML = h;
-}
-
-function renderAds(base){
-  const rows = adStats(base);
-  const k = state.adSort.k, dir = state.adSort.dir;
-  rows.sort((a,b) => { const x=a[k], y=b[k]; return (typeof x==='string' ? x.localeCompare(y) : x-y)*dir || b.total-a.total; });
-  const cols = [['ad','Ad ID'],['region','Region'],['ds','Dataset / FB Sales Campaign'],['total','Total Leads'],['NI','Not Interested'],['APPT','Appointment'],['SU','Show Up'],['niR','NI Rate'],['apR','Appt Rate'],['suR','Show Up Rate']];
-  let h = '<thead><tr>'+cols.map(([c,l]) => '<th class="sort" data-k="'+c+'"'+(c===k?' aria-sort="'+(dir>0?'ascending':'descending')+'"':'')+'>'+l+'</th>').join('')+'</tr></thead><tbody>';
-  const flag = (r, a) => r.total>=3 && ((a==='niR' && r.niR>=0.5) ) ? ' class="bad"' : (r.total>=3 && (a==='apR'||a==='suR') && r[a]>=0.2 ? ' class="good"' : '');
-  h += rows.map(r => '<tr><td class="mono">'+esc(r.ad)+'</td><td><span class="reg"><span class="dot '+r.region+'"></span>'+r.region+'</span></td><td style="white-space:normal;min-width:200px">'+esc(r.ds)+'</td>'+
-    '<td class="num">'+r.total+'</td><td class="num c-ni">'+r.NI+'</td><td class="num c-ap">'+r.APPT+'</td><td class="num c-su">'+r.SU+'</td>'+
-    '<td'+flag(r,'niR')+'>'+pct(r.NI,r.total)+'</td><td'+flag(r,'apR')+'>'+pct(r.APPT,r.total)+'</td><td'+flag(r,'suR')+'>'+pct(r.SU,r.total)+'</td></tr>').join('');
-  if (!rows.length) h += '<tr><td colspan="10" class="empty">'+emptyMsg()+'</td></tr>';
-  $('#ads').innerHTML = h + '</tbody>';
-  $('#ads').querySelectorAll('th.sort').forEach(th => th.onclick = () => {
-    const c = th.dataset.k; state.adSort = {k:c, dir: state.adSort.k===c ? -state.adSort.dir : (['ad','region','ds'].includes(c)?1:-1)}; renderAds(baseLeads());
-  });
-}
-
-function renderAdn(base){
-  const stages = STAGES.filter(s => !state.lc || s[0]===state.lc);
-  const rows = [...groupBy(base,'adn').entries()].map(([adn, list]) => {
-    const t = tally(list);
-    const dsl = [...groupBy(list,'ds').entries()].sort((a,b)=> b[1].length-a[1].length);
-    return {adn, list, dsl, ...t, NIr: t.total?t.NI/t.total:0, APPTr: t.total?t.APPT/t.total:0, SUr: t.total?t.SU/t.total:0};
-  });
-  const k = state.adnSort.k, dir = state.adnSort.dir;
-  rows.sort((a,b) => (a.adn===NO_ADN)-(b.adn===NO_ADN) || (k==='adn' ? a.adn.localeCompare(b.adn) : a[k]-b[k])*dir || b.total-a.total || a.adn.localeCompare(b.adn));
-  const th = (c,l,cls) => '<th class="sort'+(cls?' '+cls:'')+'" data-k="'+c+'"'+(c===k?' aria-sort="'+(dir>0?'ascending':'descending')+'"':'')+'>'+l+'</th>';
-  let h = '<thead><tr>'+th('adn','Ads Name')+'<th style="text-align:left">Dataset (FB Sales Campaign)</th>'+th('total','New Leads')+
-    stages.map(s => th(s[0]+'r', s[1]+' %', s[2])).join('')+'</tr></thead><tbody>';
-  const flag = (r, s) => r.total>=3 && r.adn!==NO_ADN ? (s==='NI' && r.NIr>=0.5 ? ' bad' : (s!=='NI' && r[s+'r']>=0.2 ? ' good' : '')) : '';
-  rows.forEach(r => {
-    const open = adnOpen.has(r.adn);
-    const dsTxt = r.dsl.length===1 ? esc(r.dsl[0][0]) : esc(r.dsl[0][0])+' <b>+'+(r.dsl.length-1)+' more</b>';
-    h += '<tr'+(open?' class="open"':'')+'><td class="an"><button type="button" data-adn="'+esc(r.adn)+'" aria-expanded="'+open+'">'+esc(r.adn)+'</button></td><td class="dsl">'+dsTxt+'</td>'+
-      '<td><span class="num">'+r.total+'</span></td>'+
-      stages.map(s => '<td><span class="num '+s[2]+'">'+r[s[0]]+'</span><span class="pct'+flag(r,s[0])+'">'+pct(r[s[0]], r.total)+'</span></td>').join('')+'</tr>';
-    if (open){
-      const shown = r.list.filter(inStage).sort((a,b)=> (a.lc>b.lc?1:a.lc<b.lc?-1:0) || a.t-b.t);
-      const other = r.total - tally(r.list).NI - tally(r.list).APPT - tally(r.list).SU;
-      h += '<tr class="det"><td colspan="'+(3+stages.length)+'"><div class="adnbd">'+
-        '<div class="ttl">By dataset · New / NI / Appt / Show</div>'+
-        r.dsl.map(([ds, dl]) => { const t = tally(dl); return '<div class="dsrow"><span><span class="dot '+regionOf(ds===NO_DS?'':ds)+'" style="display:inline-block;margin-right:6px"></span>'+esc(ds)+'</span><span>'+t.total+'</span><span class="c-ni">'+t.NI+'</span><span class="c-ap">'+t.APPT+'</span><span class="c-su">'+t.SU+'</span></div>'; }).join('')+
-        '<div class="ttl">Leads at '+(state.lc?'this stage':'Not Interested / Appointment / Show Up')+' · '+other+' other new lead'+(other===1?'':'s')+' still in other stages</div>'+
-        '<div class="leadsx">'+(shown.length ? shown.map(l => '<div>'+link(l)+pill(l)+'<span>'+esc(l.csc)+'</span><span class="hint">'+timeMY(l.t)+'</span></div>').join('') : '<div class="hint">None yet.</div>')+'</div>'+
-        '<div><button type="button" data-only="'+esc(r.adn)+'">Filter whole dashboard to this Ads Name</button></div>'+
-        '</div></td></tr>';
+function findings(W){
+  const cur = leadsIn(W.a, W.b), prev = leadsIn(W.pa, W.pb);
+  const segs = [];
+  if (!state.region) FB_AREAS.forEach(A => segs.push({kind:'area', label:AREA_NAME[A], test:l => l.area===A, univ:l => FB_AREAS.includes(l.area), rest:'other regions', go:{v:'ads', area:A}, vol:true}));
+  CAMPS.forEach(k => segs.push({kind:'camp', label:k+' ads', test:l => l.camp===k, univ:l => l.camp!=='', rest:'the other campaigns', go:{v:'ads', camp:k}, vol:true}));
+  if (!state.region) FB_AREAS.forEach(A => CAMPS.forEach(k => segs.push({kind:'combo', label:AREA_NAME[A]+' · '+k, test:l => l.area===A && l.camp===k, univ:l => l.camp===k && FB_AREAS.includes(l.area), rest:k+' in other regions', go:{v:'ads', area:A, camp:k}})));
+  [...grp(cur.filter(l => l.adn!==NO_ADN), 'adn').entries()].filter(([,l]) => l.length >= MIN_N).forEach(([adn]) =>
+    segs.push({kind:'adn', label:'“'+adn+'”', test:l => l.adn===adn, univ:l => l.adn!==NO_ADN, rest:'other ads', go:{v:'ads', q:adn}}));
+  const items = [];
+  for (const sg of segs){
+    const S = tally(cur.filter(sg.test)); if (S.n < MIN_N) continue;
+    const R = minus(tally(cur.filter(sg.univ)), S); if (R.n < MIN_N) continue;
+    const PS = tally(prev.filter(sg.test));
+    const parts = [], details = []; let sev = 3, score = 0;
+    const zn = zt(S.NI,S.n,R.NI,R.n), r = S.NI/S.n, rr = R.NI/R.n;
+    if (zn >= 1.96 && r-rr >= .05){
+      let t = 'NI rate is high', dd = kr(S.NI,S.n)+' Not Interested vs '+pct(R.NI,R.n)+' for '+sg.rest;
+      if (PS.n >= 15){ const pr = PS.NI/PS.n; if (pr >= r-.03){ t += ' and not improving'; dd += ' · previous period '+pct(PS.NI,PS.n); } else if (pr < r-.05){ t = 'NI rate is rising'; dd += ' · up from '+pct(PS.NI,PS.n); } }
+      parts.push(t); details.push(dd); sev = Math.min(sev,1); score = Math.max(score, zn);
     }
+    const zc = zt(S.cv,S.n,R.cv,R.n);
+    if (zc >= 1.96 && S.cv >= 3){ parts.push('converts best'); details.push(kr(S.cv,S.n)+' reached Appt / Show Up vs '+pct(R.cv,R.n)+' for '+sg.rest); sev = Math.min(sev,3); score = Math.max(score, zc*.8); }
+    else if (zc <= -1.96 && R.cv >= 5 && S.n >= 40){ parts.push('converts poorly'); details.push(kr(S.cv,S.n)+' reached Appt / Show Up vs '+pct(R.cv,R.n)+' for '+sg.rest); sev = Math.min(sev,2); score = Math.max(score, -zc); }
+    let grow = '';
+    if (sg.vol && PS.n >= 30){ const ch = (S.n-PS.n)/PS.n;
+      if (ch <= -.5){ parts.unshift('volume dropped'); details.unshift(nf(S.n)+' leads (▼ '+Math.round(-ch*100)+'% from '+nf(PS.n)+')'); sev = Math.min(sev,2); score = Math.max(score, 2+(-ch)*2); }
+      else if (ch >= 1) grow = 'volume ▲ from '+nf(PS.n)+' to '+nf(S.n); }
+    if (!parts.length) continue;
+    if (grow) details.push(grow);
+    const title = sg.label+' '+parts.join(' and ').replace('volume dropped and NI rate','volume dropped and its NI rate');
+    items.push({sev, score, kind:sg.kind, key:sg.label, title, detail:details.join(' · '), go:sg.go, parts});
+  }
+  // data quality: leads with no campaign
+  const noAd = cur.filter(l => l.region==='UNCLASSIFIED' && l.adn===NO_ADN);
+  if (noAd.length >= 30 && noAd.length/Math.max(1,cur.length) >= .15){
+    const byMin = [...grp(noAd, l => Math.floor(l.t/60)).entries()].filter(([,l]) => l.length >= 15).sort((a,b) => b[1].length-a[1].length);
+    const bulk = byMin.reduce((n,[,l]) => n+l.length, 0);
+    items.push({sev:2, score:2.5, kind:'dq', title:nf(noAd.length)+' leads have no Ads Name or campaign', detail: pct(noAd.length,cur.length)+' of new leads can’t be traced to an ad'
+      + (bulk ? ' · '+nf(bulk)+' were added in the same minute ('+byMin.slice(0,2).map(([m,l]) => fD(dOf(m*60))+' '+fTime(m*60)+': '+l.length).join(', ')+') — likely imports' : ''), go:{v:'ads', area:'OTHER', q:NO_ADN}});
+  }
+  // drop a region × campaign finding when its region and campaign already say the same thing
+  const has = (key, p) => items.some(i => i.key===key && i.parts && i.parts.some(x => x.startsWith(p)));
+  const kept = items.filter(i => { if (i.kind!=='combo') return true; const [A,k] = i.key.split(' · '); return !(has(A,'NI') && has(k+' ads','NI')); });
+  kept.sort((a,b) => a.sev-b.sev || b.score-a.score);
+  const adnSeen = new Set();
+  return kept.filter(i => { if (i.kind!=='adn') return true; const t = i.sev; if (adnSeen.has(t)) return false; adnSeen.add(t); return true; }).slice(0,5);
+}
+function renderAttn(P){
+  const W = attnWindow(P), F = findings(W), col = {1:'var(--ni)', 2:'var(--warn)', 3:'var(--good)'};
+  $('#attn').innerHTML = '<div class="ch"><h2>Needs Attention</h2><span class="meta">'+esc(W.label)+'</span></div><div class="al">'
+    + (F.length ? F.map(f => '<div class="it" role="button" tabindex="0" data-act="go" data-v="'+f.go.v+'" data-wa="'+W.a+'" data-wb="'+W.b+'" data-wl="'+esc(W.label.replace(/ vs .*/,''))+'"'+(f.go.area?' data-area="'+f.go.area+'"':'')+(f.go.camp?' data-camp="'+f.go.camp+'"':'')+(f.go.q?' data-q="'+esc(f.go.q)+'"':'')+'><i style="background:'+col[f.sev]+'"></i><span><b>'+esc(f.title)+'</b><small>'+esc(f.detail)+'</small></span></div>').join('')
+      : '<div class="muted">Nothing stands out. No region, campaign or ad with 20+ leads is clearly different from the rest.</div>')
+    + '</div><p class="foot">Shown only when a group has 20+ leads and its gap from the rest is statistically clear.</p>';
+}
+
+/* ---------- home: Regions ---------- */
+function regWindow(P){
+  const ce = P.endD;
+  if (state.rmode==='top') return {s:P.s, e:P.e, a:P.a, b:P.effB, label:periodLabel(P)};
+  if (state.rmode==='custom' && state.rf && state.rt) return {s:state.rf, e:state.rt, a:t0(state.rf), b:Math.min(t0(addDays(state.rt,1)), NOW+1), label:fRange(state.rf, state.rt)};
+  const n = state.rmode==='30' ? 30 : 7, s = addDays(ce, -(n-1));
+  return {s, e:ce, a:t0(s), b:Math.min(t0(addDays(ce,1)), NOW+1), label:'Last '+n+' days · '+fRange(s, ce)};
+}
+function regionRows(L, keys, keyOf, nameOf){
+  const rows = keys.map(k => ({k, name:nameOf(k), ...tally(L.filter(l => keyOf(l)===k))}));
+  const big = rows.filter(r => r.n >= MIN_N);
+  const ni = big.length > 1 ? big.reduce((a,b) => b.NI/b.n > a.NI/a.n ? b : a) : null;
+  const cv = big.filter(r => r.cv >= 3); const best = cv.length > 1 ? cv.reduce((a,b) => b.cv/b.n > a.cv/a.n ? b : a) : null;
+  return {rows, ni: ni && ni.k, cv: best && best.k};
+}
+function renderRegions(P){
+  const W = regWindow(P), L = leadsIn(W.a, W.b, true);
+  const R = regionRows(L, AREAS, l => l.area, k => AREA_NAME[k]);
+  const row = (r, sub, f) => { const lo = r.n < LOW_N ? 'lo' : '';
+    return '<tr class="click'+(sub?' sub':'')+(state.region===r.k?' sel':'')+'" data-act="'+(r.k==='OTHER'&&!sub?'tog-ch':'go')+'" data-v="ads" data-wa="'+W.a+'" data-wb="'+W.b+'" data-wl="'+esc(W.label)+'" data-area="'+(sub?'OTHER':r.k)+'"'+(sub?' data-region="'+r.k+'"':'')+' tabindex="0">'
+      + '<td>'+(r.k==='OTHER'&&!sub ? (state.chOpen?'▾ ':'▸ ') : '')+esc(r.name)+'</td><td>'+nf(r.n)+'</td><td class="'+(f.ni===r.k?'bad':lo)+'">'+kr(r.NI,r.n)+'</td><td>'+nf(r.APPT)+'</td><td>'+nf(r.SU)+'</td><td class="'+(f.cv===r.k?'ok':lo)+'">'+kr(r.cv,r.n)+'</td></tr>'; };
+  let body = '';
+  R.rows.forEach(r => { body += row(r, false, R);
+    if (r.k==='OTHER' && state.chOpen){ const C = regionRows(L.filter(l => l.area==='OTHER'), CHANNELS, l => l.region, k => CH_NAME[k]); C.rows.filter(x => x.n).forEach(x => body += row(x, true, {})); } });
+  const T = tally(L);
+  body += '<tr class="tot"><td>Total</td><td>'+nf(T.n)+'</td><td>'+kr(T.NI,T.n)+'</td><td>'+nf(T.APPT)+'</td><td>'+nf(T.SU)+'</td><td>'+kr(T.cv,T.n)+'</td></tr>';
+  const seg = [['top','Same as top'],['7','7 days'],['30','30 days'],['custom','Custom']].map(([v,l]) => '<button type="button" data-act="rmode" data-r="'+v+'" aria-pressed="'+(state.rmode===v)+'">'+l+'</button>').join('');
+  $('#regcard').innerHTML = '<div class="ch"><div><h2>Regions</h2><div class="meta">'+esc(W.label)+'</div></div><div class="chips"><span class="seg" role="group" aria-label="Regions period">'+seg+'</span>'
+    + (state.rmode==='custom' ? '<span class="datebox"><input type="date" class="btn" id="rf" value="'+state.rf+'" aria-label="From"><span class="muted">to</span><input type="date" class="btn" id="rt" value="'+state.rt+'" aria-label="To"></span>' : '')+'</div></div>'
+    + '<div class="box"><table><thead><tr><th>Region</th><th>Leads</th><th>Not Interested</th><th>Appt</th><th>Show Up</th><th>CVR</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  if (state.rmode==='custom'){ const upd = () => { const f = $('#rf').value, t = $('#rt').value; if (f && t){ [state.rf, state.rt] = f<=t ? [f,t] : [t,f]; render(); } }; $('#rf').onchange = upd; $('#rt').onchange = upd; }
+}
+
+/* ---------- home: tiles ---------- */
+function renderTiles(){
+  const cw = weekStart(dOf(NOW)); const ws = [...Array(8)].map((_,i) => addDays(cw, (i-7)*7));
+  const vals = ws.map(w => leadsIn(t0(w), t0(addDays(w,7))).length), mx = Math.max(1, ...vals);
+  $('#tiles').innerHTML = '<button type="button" class="tile big" data-act="go" data-v="trend"><div><b>Trend · Month → Week → Day <em>›</em></b><span>Zoom from the big picture down to Region and Ads Name</span></div><div class="spark" aria-label="New leads, last 8 weeks">'
+    + vals.map((v,i) => '<div class="'+(i===7?'c':'')+'" style="height:'+Math.max(3, v/mx*100)+'%" title="Week of '+fShort(ws[i])+': '+nf(v)+' leads"></div>').join('')+'</div></button>'
+    + '<button type="button" class="tile" data-act="go" data-v="ads"><b>Region → Ads Name <em>›</em></b><span>Which ads drive each region’s results</span></button>'
+    + '<button type="button" class="tile" data-act="go" data-v="adid"><b>Ad ID & Dataset <em>›</em></b><span>Every ad and dataset, sortable</span></button>'
+    + '<button type="button" class="tile" data-act="go" data-v="leads"><b>Lead List <em>›</em></b><span>Open any lead in Respond.io</span></button>'
+    + '<button type="button" class="tile" data-act="go" data-v="trend" data-tl="day"><b>Daily trend <em>›</em></b><span>This week, day by day</span></button>';
+}
+
+/* ---------- drill helpers ---------- */
+function crumb(title, sub){ return '<div><div class="crumb"><button type="button" data-act="home">‹ Dashboard</button> &nbsp;/&nbsp; '+esc(title)+'</div><h1 style="margin-top:6px">'+esc(title)+'</h1>'+(sub?'<div class="muted">'+sub+'</div>':'')+'</div>'; }
+function sortRows(rows, key, defK, defDir){ const s = state.sort[key] || {k:defK, dir:defDir};
+  rows.sort((a,b) => { const x = a[s.k], y = b[s.k]; return (typeof x==='string' ? x.localeCompare(y) : x-y)*s.dir || b.n-a.n; }); return s; }
+const th = (key, s, k, label, left) => '<th class="sort" data-act="sort" data-key="'+key+'" data-k="'+k+'"'+(left?' style="text-align:left"':'')+(s.k===k?' aria-sort="'+(s.dir>0?'ascending':'descending')+'"':'')+'>'+label+'</th>';
+const rates = o => { o.NIr = o.n ? o.NI/o.n : 0; o.cvr = o.n ? o.cv/o.n : 0; return o; };
+const pill = l => '<span class="pill '+(l.lc||'')+'">'+esc(l.lc ? LC_NAME[l.lc] : (l.lcRaw || 'No stage'))+'</span>';
+const leadLink = l => l.id ? '<a href="https://app.respond.io/space/158093/inbox/'+l.id+'" target="_blank" rel="noopener">'+(PRIV ? esc(l.name || '(no name)') : 'Open #'+l.id)+'</a>' : '<span class="muted">(details not kept for this day)</span>';
+function leadLines(L){
+  const sh = L.filter(l => l.lc).sort((a,b) => a.lc.localeCompare(b.lc) || a.t-b.t);
+  return '<div class="ttl">Leads at Not Interested / Appointment / Show Up · '+nf(L.length-sh.length)+' other leads still in earlier stages</div><div class="lst">'
+    + (sh.length ? sh.slice(0,200).map(l => '<div>'+leadLink(l)+pill(l)+(PRIV && l.phone ? '<span class="mono">'+esc(l.phone)+'</span>' : '')+'<span>'+esc(l.csc)+'</span><span class="muted">'+fShort(dOf(l.t))+' '+fTime(l.t)+'</span></div>').join('') : '<div class="muted">None yet.</div>')+'</div>';
+}
+const chipSeg = (act, cur, opts) => '<span class="seg" role="group">'+opts.map(([v,l]) => '<button type="button" data-act="'+act+'" data-val="'+v+'" aria-pressed="'+(cur===v)+'">'+l+'</button>').join('')+'</span>';
+
+/* ---------- drill: Region → Ads Name ---------- */
+function viewAds(P){
+  const dp = state.dp, area = dp.area ?? state.region ?? '', camp = dp.camp ?? '';
+  const WA = dp.wa ? dp.wa : P.a, WB = dp.wb ? dp.wb : P.effB, WL = dp.wa ? dp.wl : periodLabel(P);
+  let L = leadsIn(WA, WB, true).filter(l => (!area || l.area===area) && (camp==='' ? true : camp==='other' ? !l.camp : l.camp===camp));
+  if (dp.region) L = L.filter(l => l.region===dp.region);
+  const rows = [...grp(L,'adn').entries()].map(([adn, list]) => rates({adn, camp:campLabel(list[0].camp), list, ...tally(list)}));
+  const s = sortRows(rows, 'ads', 'n', -1);
+  const T = tally(L);
+  let h = '<div class="top">'+crumb('Region → Ads Name', esc(WL)+(dp.wa?' <button type="button" class="btn" data-act="clr-win" style="margin-left:8px;padding:2px 10px;font-size:12.5px">Use top date instead</button>':'')+' · '+nf(T.n)+' leads · NI '+kr(T.NI,T.n)+' · Appt + Show Up '+kr(T.cv,T.n))+'</div>'
+    + '<div class="card"><div class="chips" style="margin-bottom:18px">'
+    + chipSeg('area', area, [['','All regions'],['PENANG','Penang'],['SELANGOR','Selangor'],['JB','JB'],['OTHER','Other channels']])
+    + chipSeg('camp', camp, [['','All ads'],['1313','1313'],['413','413'],['399','399'],['other','Other ads']])
+    + (dp.region ? '<span class="pill">'+esc(CH_NAME[dp.region])+' <button type="button" data-act="clr-region" aria-label="Remove" style="border:0;background:none;cursor:pointer;color:inherit">×</button></span>' : '')
+    + '</div><div class="box"><table><thead><tr>'+th('ads',s,'adn','Ads Name',true)+th('ads',s,'camp','Campaign')+th('ads',s,'n','Leads')+th('ads',s,'NIr','Not Interested')+th('ads',s,'APPT','Appt')+th('ads',s,'SU','Show Up')+th('ads',s,'cvr','CVR')+'</tr></thead><tbody>';
+  rows.forEach(r => { const open = state.open.has('a:'+r.adn) || dp.q===r.adn, lo = r.n<LOW_N ? 'lo' : '';
+    h += '<tr class="click'+(open?' sel':'')+'" data-act="open" data-k="a:'+esc(r.adn)+'" tabindex="0"><td class="name">'+(open?'▾ ':'▸ ')+esc(r.adn)+'</td><td>'+esc(r.camp)+'</td><td>'+nf(r.n)+'</td><td class="'+lo+'">'+kr(r.NI,r.n)+'</td><td>'+nf(r.APPT)+'</td><td>'+nf(r.SU)+'</td><td class="'+lo+'">'+kr(r.cv,r.n)+'</td></tr>';
+    if (open){ const byDs = [...grp(r.list,'ds').entries()].map(([ds,l]) => ({ds, ...tally(l)})).sort((a,b) => b.n-a.n);
+      h += '<tr class="exp"><td colspan="7"><div class="ttl">By dataset</div><table><tbody>'+byDs.map(d => '<tr><td class="wrap" style="font-weight:400">'+esc(d.ds)+'</td><td>'+nf(d.n)+' leads</td><td>NI '+kr(d.NI,d.n)+'</td><td>Appt + Show Up '+kr(d.cv,d.n)+'</td></tr>').join('')+'</tbody></table>'+leadLines(r.list)+'</td></tr>'; }
   });
-  if (!rows.length) h += '<tr><td colspan="'+(3+stages.length)+'" class="empty">'+emptyMsg()+'</td></tr>';
-  const tbl = $('#adn'); tbl.innerHTML = h + '</tbody>';
-  tbl.querySelectorAll('th.sort').forEach(th => th.onclick = () => {
-    const c = th.dataset.k; state.adnSort = {k:c, dir: state.adnSort.k===c ? -state.adnSort.dir : (c==='adn'?1:-1)}; renderAdn(baseLeads());
-  });
-  tbl.querySelectorAll('button[data-adn]').forEach(b => b.onclick = () => { const a = b.dataset.adn; adnOpen.has(a) ? adnOpen.delete(a) : adnOpen.add(a); renderAdn(baseLeads()); });
-  tbl.querySelectorAll('button[data-only]').forEach(b => b.onclick = () => { state.adn = b.dataset.only; state.show = 100; render(); });
+  if (!rows.length) h += '<tr><td colspan="7" class="empty">No leads in this period.</td></tr>';
+  return h + '</tbody></table></div></div>';
 }
 
-function renderLeads(base){
-  const list = base.filter(inStage).sort((a,b) => (a.lc>b.lc?1:a.lc<b.lc?-1:0) || a.t-b.t);
-  $('#leadcount').textContent = list.length+' lead'+(list.length===1?'':'s')+(state.lc?'':' at Not Interested / Appointment / Show Up');
-  const show = list.slice(0, state.show);
-  let h = '<thead><tr><th>Date</th><th>Respond.io</th><th>Lifecycle</th><th>Region</th><th>Dataset</th><th>Ad ID</th><th>Ads Name</th><th>Assigned CSC</th></tr></thead><tbody>';
-  h += show.map(l => '<tr><td class="mono">'+pretty(dateMY(l.t))+' '+timeMY(l.t)+'</td><td>'+link(l)+'</td><td>'+pill(l)+'</td><td><span class="reg"><span class="dot '+l.region+'"></span>'+l.region+'</span></td><td class="ds">'+esc(l.ds)+'</td><td class="mono">'+esc(l.ad)+'</td><td class="ds">'+esc(l.adn)+'</td><td>'+esc(l.csc)+'</td></tr>').join('');
-  if (!list.length) h += '<tr><td colspan="8" class="empty">'+emptyMsg()+'</td></tr>';
-  $('#leads').innerHTML = h + '</tbody>';
-  $('#more').innerHTML = list.length > state.show ? '<span>Showing '+state.show+' of '+list.length+'</span><button type="button" id="showmore">Show all</button>' : '';
-  const b = $('#showmore'); if (b) b.onclick = () => { state.show = 1e9; renderLeads(baseLeads()); };
+/* ---------- drill: Ad ID & Dataset ---------- */
+function viewAdId(P){
+  const by = state.group;
+  const L = leadsIn(P.a, P.effB);
+  const key = by==='ds' ? 'ds' : 'ad';
+  const rows = [...grp(L,key).entries()].map(([k, list]) => { const t = tally(list); const top = f => [...grp(list,f).entries()].sort((a,b) => b[1].length-a[1].length)[0][0];
+    return rates({k, adn: key==='ad' ? top('adn') : '', ds: key==='ad' ? top('ds') : k, region: AREA_NAME[top('area')], list, ...t}); });
+  const s = sortRows(rows, 'adid'+key, 'n', -1);
+  let h = '<div class="top">'+crumb('Ad ID & Dataset', esc(periodLabel(P)))+'</div><div class="card"><div class="chips" style="margin-bottom:18px">'+chipSeg('group', by, [['ad','By Ad ID'],['ds','By Dataset']])+'</div><div class="box"><table><thead><tr>'
+    + (key==='ad' ? th('adid'+key,s,'k','Ad ID',true)+th('adid'+key,s,'adn','Ads Name',true)+th('adid'+key,s,'ds','Dataset',true) : th('adid'+key,s,'k','Dataset',true))
+    + th('adid'+key,s,'region','Region')+th('adid'+key,s,'n','Leads')+th('adid'+key,s,'NIr','Not Interested')+th('adid'+key,s,'APPT','Appt')+th('adid'+key,s,'SU','Show Up')+th('adid'+key,s,'cvr','CVR')+'</tr></thead><tbody>';
+  const cols = key==='ad' ? 9 : 7;
+  rows.forEach(r => { const id = 'i:'+key+':'+r.k, open = state.open.has(id), lo = r.n<LOW_N ? 'lo' : '';
+    h += '<tr class="click'+(open?' sel':'')+'" data-act="open" data-k="'+esc(id)+'" tabindex="0">'+(key==='ad' ? '<td class="mono">'+esc(r.k)+'</td><td class="wrap">'+esc(r.adn)+'</td><td class="wrap">'+esc(r.ds)+'</td>' : '<td class="name">'+esc(r.k)+'</td>')
+      + '<td>'+esc(r.region)+'</td><td>'+nf(r.n)+'</td><td class="'+lo+'">'+kr(r.NI,r.n)+'</td><td>'+nf(r.APPT)+'</td><td>'+nf(r.SU)+'</td><td class="'+lo+'">'+kr(r.cv,r.n)+'</td></tr>';
+    if (open) h += '<tr class="exp"><td colspan="'+cols+'">'+leadLines(r.list)+'</td></tr>'; });
+  if (!rows.length) h += '<tr><td colspan="'+cols+'" class="empty">No leads in this period.</td></tr>';
+  return h + '</tbody></table></div></div>';
 }
 
-function emptyMsg(){
-  if (!loaded) return 'Loading data…';
-  if (!rangeDates().some(d => days[d])) return 'No data synced for '+rangeLabel()+' yet.';
-  return 'No leads match these filters.';
+/* ---------- drill: Lead list ---------- */
+function viewLeads(P){
+  const st = state.stage;
+  const L = leadsIn(P.a, P.effB).filter(l => st==='all' ? true : st==='all3' ? !!l.lc : l.lc===st).sort((a,b) => (a.lc||'z').localeCompare(b.lc||'z') || a.t-b.t);
+  const show = L.slice(0, state.show);
+  let h = '<div class="top">'+crumb('Lead List', esc(periodLabel(P))+' · '+nf(L.length)+' leads')+'</div><div class="card"><div class="chips" style="margin-bottom:18px">'
+    + chipSeg('stage', st, [['all3','NI + Appt + Show Up'],['NI','Not Interested'],['APPT','Appointment'],['SU','Show Up'],['all','All leads']])+'</div><div class="box"><table><thead><tr><th>Created</th><th style="text-align:left">'+(PRIV?'Lead':'Respond.io')+'</th>'+(PRIV?'<th style="text-align:left">Phone</th>':'')+'<th style="text-align:left">Stage</th><th style="text-align:left">Region</th><th style="text-align:left">Ads Name</th><th style="text-align:left">CSC</th></tr></thead><tbody>'
+    + show.map(l => '<tr><td class="mono" style="text-align:left">'+fShort(dOf(l.t))+' '+fTime(l.t)+'</td><td style="text-align:left">'+leadLink(l)+'</td>'+(PRIV?'<td class="mono" style="text-align:left">'+esc(l.phone)+'</td>':'')+'<td style="text-align:left">'+pill(l)+'</td><td style="text-align:left">'+esc(l.area==='OTHER' ? CH_NAME[l.region] : AREA_NAME[l.area])+'</td><td class="wrap">'+esc(l.adn)+'</td><td style="text-align:left">'+esc(l.csc)+'</td></tr>').join('')
+    + (L.length ? '' : '<tr><td colspan="7" class="empty">No leads.</td></tr>')+'</tbody></table></div>'
+    + (L.length > state.show ? '<div class="more">Showing '+nf(state.show)+' of '+nf(L.length)+' <button type="button" class="btn" data-act="showall">Show all</button></div>' : '')+'</div>';
+  return h;
 }
 
-let loaded = false;
+/* ---------- drill: Trend ---------- */
+function rangeT(s, e){ const a = t0(s), b = Math.min(t0(addDays(e,1)), NOW+1); return {a, b, live: t0(addDays(e,1)) > NOW+1, L: a < b ? leadsIn(a,b) : []}; }
+function trendRow(cls, act, attrs, label, tag, t, max, bar){
+  const lo = t.n<LOW_N ? 'lo' : '';
+  return '<tr class="click '+cls+'" data-act="'+act+'" '+attrs+' tabindex="0"><td>'+label+(tag?'<span class="tag">'+tag+'</span>':'')+'</td>'
+    + '<td style="text-align:left">'+(bar?'<span class="bar"><i style="width:'+(t.n/max*100)+'%"></i></span>':'')+nf(t.n)+'</td><td class="'+lo+'">'+kr(t.NI,t.n)+'</td><td>'+nf(t.APPT)+'</td><td>'+nf(t.SU)+'</td><td class="'+lo+'">'+kr(t.cv,t.n)+'</td></tr>';
+}
+const tHead = first => '<thead><tr><th>'+first+'</th><th style="text-align:left">Leads</th><th>Not Interested</th><th>Appt</th><th>Show Up</th><th>CVR</th></tr></thead>';
+function viewTrend(){
+  const today = dOf(NOW);
+  if (!state.tm){ state.tm = monthStart(today); state.tw = weekStart(today); state.tsel = {lvl:'week', s:state.tw, e:addDays(state.tw,6)}; }
+  const months = []; for (let m = monthStart(MIN_DATE||today); m <= monthStart(today); m = addMonths(m,1)) months.push(m);
+  const MT = months.map(m => { const r = rangeT(m, monthEnd(m)); return {m, r, t:tally(r.L)}; });
+  const mmax = Math.max(1, ...MT.map(x => x.t.n));
+  const isSel = (lvl, s) => state.tsel && state.tsel.lvl===lvl && state.tsel.s===s;
+  let h = '<div class="top">'+crumb('Trend · Month → Week → Day', state.region ? AREA_NAME[state.region]+' only' : '')+'</div>';
+  h += '<div class="card"><div class="ch"><h2>By Month</h2><span class="meta">Click a month to see its weeks</span></div><div class="box"><table>'+tHead('Month')+'<tbody>'
+    + MT.map(x => trendRow((x.m===state.tm?'sel':''), 'tm', 'data-s="'+x.m+'"', fMonth(x.m)+(x.m < MIN_DATE ? ' <span class="muted">(from '+fShort(MIN_DATE)+')</span>' : ''), x.r.live?'in progress':'', x.t, mmax, true)).join('')+'</tbody></table></div></div>';
+  const me = monthEnd(state.tm), weeks = []; for (let w = weekStart(state.tm); w <= me && w <= today; w = addDays(w,7)) weeks.push(w);
+  const WT = weeks.map(w => { const r = rangeT(w, addDays(w,6)); return {w, r, t:tally(r.L)}; }), wmax = Math.max(1, ...WT.map(x => x.t.n));
+  h += '<div class="card"><div class="ch"><h2>'+fMonth(state.tm)+' · By Week</h2><span class="meta">Monday – Sunday · click a week to see its days</span></div><div class="box"><table>'+tHead('Week')+'<tbody>'
+    + WT.map(x => trendRow((x.w===state.tw?'sel':''), 'tw', 'data-s="'+x.w+'"', fShort(x.w)+' – '+fShort(addDays(x.w,6)), x.r.live?'in progress':'', x.t, wmax, true)).join('')+'</tbody></table></div></div>';
+  const dl = []; for (let i = 0; i < 7; i++){ const d = addDays(state.tw, i); if (d <= today) dl.push(d); }
+  const DT = dl.map(d => { const r = rangeT(d, d); return {d, r, t:tally(r.L)}; }), dmax = Math.max(1, ...DT.map(x => x.t.n));
+  h += '<div class="card"><div class="ch"><h2>'+fShort(state.tw)+' – '+fShort(addDays(state.tw,6))+' · By Day</h2><span class="meta">Click a day to see where its leads come from</span></div><div class="box"><table>'+tHead('Day')+'<tbody>'
+    + DT.map(x => trendRow((isSel('day',x.d)?'sel':''), 'td', 'data-s="'+x.d+'"', fD(x.d), x.r.live?'in progress':'', x.t, dmax, true)).join('')+'</tbody></table></div></div>';
+  // where it comes from
+  const S = state.tsel, R = rangeT(S.s, S.e), L = R.L;
+  const label = S.lvl==='month' ? fMonth(S.s) : S.lvl==='week' ? fShort(S.s)+' – '+fShort(S.e) : fDY(S.s);
+  const cols = [...CAMPS, ''], rowsA = state.region ? [state.region] : AREAS;
+  const all = tally(L);
+  let mx = '<table class="mx"><thead><tr><th>Region</th>'+cols.map(c => '<th>'+(c||'Other ads')+'</th>').join('')+'<th>Total</th></tr></thead><tbody>';
+  rowsA.forEach(A => { const LA = L.filter(l => l.area===A);
+    mx += '<tr><td><b>'+AREA_NAME[A]+'</b></td>'+cols.map(c => { const t = tally(LA.filter(l => l.camp===c)); if (!t.n) return '<td class="lo">–</td>';
+      const rest = minus(all, t); const hot = t.n >= MIN_N && zt(t.NI,t.n,rest.NI,rest.n) >= 1.96 && t.NI/t.n - rest.NI/rest.n >= .05;
+      const on = state.tcell && state.tcell.area===A && state.tcell.camp===c;
+      return '<td class="cell'+(on?' on':'')+'" data-act="cell" data-area="'+A+'" data-camp="'+c+'" tabindex="0">'+nf(t.n)+'<small class="'+(hot?'bad':(t.n<LOW_N?'lo':''))+'">NI '+pct(t.NI,t.n)+' · '+t.cv+' appt/show</small></td>'; }).join('')
+      + (() => { const t = tally(LA); return '<td><b>'+nf(t.n)+'</b><small>NI '+pct(t.NI,t.n)+' · '+t.cv+' appt/show</small></td>'; })()+'</tr>'; });
+  mx += '</tbody></table>';
+  h += '<div class="card"><div class="ch"><div><h2>'+label+' · Where it comes from</h2><div class="meta">'+nf(all.n)+' leads · NI '+kr(all.NI,all.n)+' · Appt + Show Up '+kr(all.cv,all.n)+(R.live?' · in progress':'')+'</div></div><span class="meta">Red = NI rate clearly above the rest · click a cell for its Ads Names</span></div><div class="box">'+mx+'</div>';
+  if (state.tcell){ const C = state.tcell, LC = L.filter(l => l.area===C.area && l.camp===C.camp);
+    const rows = [...grp(LC,'adn').entries()].map(([adn,list]) => rates({adn, list, ...tally(list)})).sort((a,b) => b.n-a.n);
+    h += '<div class="lbl" style="margin-top:22px">'+AREA_NAME[C.area]+' · '+(C.camp||'Other ads')+' · Ads Names</div><div class="box"><table><thead><tr><th>Ads Name</th><th>Leads</th><th>Not Interested</th><th>Appt</th><th>Show Up</th><th>CVR</th></tr></thead><tbody>'
+      + rows.map(r => { const id = 't:'+r.adn, open = state.open.has(id), lo = r.n<LOW_N?'lo':'';
+        return '<tr class="click'+(open?' sel':'')+'" data-act="open" data-k="'+esc(id)+'" tabindex="0"><td class="name">'+(open?'▾ ':'▸ ')+esc(r.adn)+'</td><td>'+nf(r.n)+'</td><td class="'+lo+'">'+kr(r.NI,r.n)+'</td><td>'+nf(r.APPT)+'</td><td>'+nf(r.SU)+'</td><td class="'+lo+'">'+kr(r.cv,r.n)+'</td></tr>'
+          + (open ? '<tr class="exp"><td colspan="6">'+leadLines(r.list)+'</td></tr>' : ''); }).join('')
+      + (rows.length ? '' : '<tr><td colspan="6" class="empty">No leads.</td></tr>')+'</tbody></table></div>';
+  }
+  return h + '</div>';
+}
+
+/* ---------- render ---------- */
 function render(){
-  fillFilters();
-  const base = baseLeads();
-  renderSummary(base); renderAdn(base); renderQA(base); renderTree(base); renderAds(base); renderLeads(base);
-  const inR = rangeDates().filter(x => days[x]); const d = inR.length ? {rows:{length: inR.reduce((n,x)=>n+leadsOf(x).length,0)}} : null;
-  const syncs = Object.values(days).map(x => x.syncedAt||0);
-  const last = syncs.length ? Math.max(...syncs) : 0;
-  $('#stamp').textContent = loaded ? (d ? rangeLabel()+' · '+d.rows.length+' new contacts · synced '+new Date((last+MYT)*1000).toISOString().slice(0,16).replace('T',' ')+' MYT' : 'No data for '+rangeLabel()) : 'Loading…';
+  if (!state.date) state.date = todayMY();
+  const P = period();
+  $('#datetxt').textContent = periodLabel(P);
+  $('#f-date').value = state.date; $('#f-from').value = state.from; $('#f-to').value = state.to;
+  $('#rangebox').hidden = state.mode!=='range'; $('#datelbl').hidden = state.mode==='range';
+  $('#modeseg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m===state.mode)));
+  $('#f-region').value = state.region;
+  $('#sync').textContent = !loaded ? 'Loading…' : NOW ? 'Synced '+fD(dOf(NOW))+', '+fTime(NOW) : 'No data yet';
+  if (!loaded) return;
+  const home = state.view==='home';
+  $('#home').hidden = !home; $('#drill').hidden = home;
+  if (home){ renderKPI(P); renderAds(P); renderAttn(P); renderRegions(P); renderTiles(); }
+  else { $('#drill').innerHTML = state.view==='trend' ? viewTrend() : state.view==='adid' ? viewAdId(P) : state.view==='leads' ? viewLeads(P) : viewAds(P); }
+  $('#datelbl').parentElement.style.visibility = state.view==='trend' ? 'hidden' : '';
+  $('#modeseg').style.visibility = state.view==='trend' ? 'hidden' : '';
 }
+function go(v, dp){ state.view = v; state.dp = dp || {}; state.show = 100; if (v!=='home') state.open = new Set(); try { history.pushState({v, dp:state.dp}, '', '#'+v); } catch(e){} render(); window.scrollTo(0,0); }
+window.addEventListener('popstate', e => { const s = e.state; state.view = s && s.v || 'home'; state.dp = s && s.dp || {}; render(); });
 
-// controls
-$('#f-date').addEventListener('change', e => { if (e.target.value) { state.date = e.target.value; state.show = 100; render(); } });
-$('#prev').onclick = () => { if (state.mode==='range'){ const n=spanDays(); state.from=addDays(state.from,-n); state.to=addDays(state.to,-n); } else state.date = addDays(state.date, state.mode==='week'?-7:-1); state.show = 100; render(); };
-$('#next').onclick = () => { if (state.mode==='range'){ const n=spanDays(); state.from=addDays(state.from,n); state.to=addDays(state.to,n); } else state.date = addDays(state.date, state.mode==='week'?7:1); state.show = 100; render(); };
-$('#modeseg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  state.mode = b.dataset.m; state.show = 100;
-  if (state.mode==='range' && !state.from){ state.to = state.date; state.from = addDays(state.date,-6); }
-  $('#modeseg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
-  render();
-});
-$('#today').onclick = () => { state.date = todayMY(); if (state.mode==='range'){ const n=spanDays(); state.to=todayMY(); state.from=addDays(state.to,-(n-1)); } state.show = 100; render(); };
-const setRange = () => { let f=$('#f-from').value, t=$('#f-to').value; if (!f||!t) return; if (f>t) [f,t]=[t,f]; state.from=f; state.to=t; state.show=100; render(); };
+/* ---------- events ---------- */
+function act(el){
+  const a = el.dataset.act, d = el.dataset;
+  if (a==='go'){ const dp = {}; if (d.area!==undefined) dp.area = d.area; if (d.camp!==undefined) dp.camp = d.camp; if (d.q) dp.q = d.q; if (d.region) dp.region = d.region; if (d.wa){ dp.wa = +d.wa; dp.wb = +d.wb; dp.wl = d.wl; }
+    if (d.v==='trend' && d.tl==='day'){ const t = dOf(NOW); state.tm = monthStart(t); state.tw = weekStart(t); state.tsel = {lvl:'day', s:t, e:t}; state.tcell = null; }
+    if (dp.q){ state.open = new Set(['a:'+dp.q]); }
+    go(d.v, dp); if (dp.q) state.open.add('a:'+dp.q), render(); return; }
+  if (a==='home'){ go('home'); return; }
+  if (a==='tog-ch'){ state.chOpen = !state.chOpen; render(); return; }
+  if (a==='rmode'){ state.rmode = d.r; if (d.r==='custom' && !state.rf){ const P = period(); state.rt = P.endD; state.rf = addDays(P.endD,-13); } render(); return; }
+  if (a==='sort'){ const cur = state.sort[d.key] || {}; const str = ['adn','camp','k','ds','region'].includes(d.k); state.sort[d.key] = {k:d.k, dir: cur.k===d.k ? -cur.dir : (str?1:-1)}; render(); return; }
+  if (a==='open'){ const k = d.k; state.open.has(k) ? state.open.delete(k) : state.open.add(k); if (state.dp.q && k==='a:'+state.dp.q){ delete state.dp.q; state.open.delete(k); } render(); return; }
+  if (a==='area'){ state.dp.area = d.val; delete state.dp.region; render(); return; }
+  if (a==='clr-win'){ delete state.dp.wa; delete state.dp.wb; delete state.dp.wl; render(); return; }
+  if (a==='clr-region'){ delete state.dp.region; render(); return; }
+  if (a==='camp'){ state.dp.camp = d.val; render(); return; }
+  if (a==='group'){ state.group = d.val; render(); return; }
+  if (a==='stage'){ state.stage = d.val; state.show = 100; render(); return; }
+  if (a==='showall'){ state.show = 1e9; render(); return; }
+  if (a==='tm'){ state.tm = d.s; const t = dOf(NOW); state.tw = monthStart(t)===d.s ? weekStart(t) : weekStart(d.s) < d.s ? addDays(weekStart(d.s),7) : d.s; if (state.tw > t) state.tw = weekStart(t); state.tsel = {lvl:'month', s:d.s, e:monthEnd(d.s)}; state.tcell = null; render(); return; }
+  if (a==='tw'){ state.tw = d.s; state.tsel = {lvl:'week', s:d.s, e:addDays(d.s,6)}; state.tcell = null; render(); return; }
+  if (a==='td'){ state.tsel = {lvl:'day', s:d.s, e:d.s}; state.tcell = null; render(); return; }
+  if (a==='cell'){ const c = {area:d.area, camp:d.camp}; state.tcell = state.tcell && state.tcell.area===c.area && state.tcell.camp===c.camp ? null : c; render(); return; }
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && !e.target.closest('a')) act(el); });
+document.addEventListener('keydown', e => { if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-act]:not(button)')){ e.preventDefault(); act(e.target); } });
+$('#modeseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.mode = b.dataset.m;
+  if (state.mode==='range' && !state.from){ state.to = state.date; state.from = addDays(state.date,-6); } render(); });
+const shift = dir => { if (state.mode==='range'){ const n = nDays(state.from, state.to); state.from = addDays(state.from, dir*n); state.to = addDays(state.to, dir*n); }
+  else state.date = state.mode==='month' ? addMonths(state.date, dir) : addDays(state.date, dir*(state.mode==='week'?7:1)); render(); };
+$('#prev').onclick = () => shift(-1); $('#next').onclick = () => shift(1);
+$('#f-date').addEventListener('change', e => { if (e.target.value){ state.date = e.target.value; render(); } });
+const setRange = () => { let f = $('#f-from').value, t = $('#f-to').value; if (!f || !t) return; if (f > t) [f,t] = [t,f]; state.from = f; state.to = t; render(); };
 $('#f-from').addEventListener('change', setRange); $('#f-to').addEventListener('change', setRange);
-$('#f-region').addEventListener('change', e => { state.region = e.target.value; state.ds=''; state.ad=''; state.adn=''; render(); });
-$('#f-ds').addEventListener('change', e => { state.ds = e.target.value; state.ad=''; state.adn=''; render(); });
-$('#f-ad').addEventListener('change', e => { state.ad = e.target.value; render(); });
-$('#f-adn').addEventListener('change', e => { state.adn = e.target.value; state.show = 100; render(); });
-$('#lvlseg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  state.lvl = b.dataset.l;
-  $('#lvlseg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
-  $('#treeh').textContent = 'Drill Down: Region → Dataset → '+(state.lvl==='adn'?'Ads Name':'Ad')+' → Leads';
-  render();
-});
-$('#f-lc').addEventListener('change', e => { state.lc = e.target.value; render(); });
-$('#clear').onclick = () => { Object.assign(state, {region:'', ds:'', lc:'', ad:'', adn:'', show:100}); render(); };
-document.querySelector('.sechead .seg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  state.pmode = b.dataset.p;
-  document.querySelectorAll('.sechead .seg:not(#lvlseg) button').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
-  render();
-});
-$('#tree').addEventListener('toggle', e => { const d = e.target; if (d.tagName!=='DETAILS') return; d.open ? openSet.add(d.dataset.k) : openSet.delete(d.dataset.k); }, true);
+$('#f-region').addEventListener('change', e => { state.region = e.target.value; render(); });
+function setData(next){ days = next; build(); if (!loaded && NOW){ state.date = dOf(NOW); if (state.mode==='range'){ state.to = state.date; state.from = addDays(state.date,-6); } } loaded = true; render(); }
 
-render();
 const FS = 'https://firestore.googleapis.com/v1/projects/lead-source-analysis-40104/databases/(default)/documents/vault/';
 const API_KEY = 'AIzaSyCbIU1yIN7NogxwQpQR1_nR4y4Rim7ewL4';
 let vault = null;
@@ -554,7 +663,7 @@ async function loadData(){
   docs.forEach(d => { const f = d.fields||{}; const date = f.date?.stringValue; if (!date) return;
     let rows = [], tt = []; try { rows = JSON.parse(f.json?.stringValue||'[]'); } catch(e){} try { tt = JSON.parse(f.tt?.stringValue||'[]'); } catch(e){}
     next[date] = {date, syncedAt: Number(f.syncedAt?.integerValue||0), rows, tt}; });
-  days = next; loaded = true; render();
+  setData(next);
 }
 async function unlock(pw, remember){
   const h = await sha256('lsa:'+pw);
@@ -573,7 +682,11 @@ $('#lockform').addEventListener('submit', async e => {
   $('#lockerr').textContent = ok ? '' : 'Wrong password. Try again.';
 });
 $('#reload').onclick = () => vault && loadData().catch(()=>{});
+render();
 (async () => { let h = null; try { h = localStorage.getItem('lsa-v'); } catch(e){}
   if (h){ vault = h; $('#lock').hidden = true; loadData().catch(() => { vault=null; $('#lock').hidden=false; }); setInterval(() => loadData().catch(()=>{}), 5*60*1000); }
 })();
+
 </script>
+
+</body></html>
